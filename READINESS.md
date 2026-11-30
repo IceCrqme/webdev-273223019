@@ -2,11 +2,12 @@
 
 ## Live URL
 
-The app is deployed at `https://p01--club-events--9pqmnx64xxql.code.run`, which matches
-`course.json`. On 2026-11-30, before the final UI changes were pushed, `/health` returned
-HTTP 200 with `{"status":"ok"}` and `/` returned HTTP 200 with the `Club Events` title.
-These checks do not prove that the latest UI changes have deployed or that SQLite is
-healthy; verify both after the final push.
+The app is deployed at `https://p01--club-events--9pqmnx64xxql.code.run`, matching
+`course.json`. After pushing commit `bcee92b` on 2026-11-30, `/health`, `/`, `/my-events.html`,
+`/organizer.html`, and `/api/events` returned HTTP 200. The live `app.js`, `my-events.js`,
+`organizer.js`, `styles.css`, `my-events.html`, and `organizer.html` were byte-for-byte
+identical to the committed local files. The health endpoint reports process liveness only;
+the successful `/api/events` response additionally confirms a database-backed read.
 
 ```sh
 node checks/ex4.mjs
@@ -102,12 +103,10 @@ routes at 380, 768, and 1280 CSS pixels. Held-response tests verified reserved l
 cards on Events, My Events, and Organizer at all three widths. Persistent screenshots are
 linked from `docs/UI.md`.
 
-`node checks/ex4.mjs` passed 34/34, including the live health and homepage response.
-That live check ran before the final UI changes were pushed and only checks process
-liveness and the page title; the updated frontend still needs post-push verification.
-Chromium verified `html[lang]` and title semantics, but its accessibility tree omitted the
-language property; no screen-reader speech was tested. The UI checklist is complete based
-on its documented evidence, not on unperformed manual claims.
+`node checks/ex4.mjs` passed 34/34, including live health and homepage checks. Chromium
+verified `html[lang]` and title semantics, but its accessibility tree omitted the language
+property; no screen-reader speech was tested. The UI checklist is complete based on its
+documented evidence, not on unperformed manual claims.
 
 ## Request waterfall
 
@@ -155,9 +154,9 @@ on its documented evidence, not on unperformed manual claims.
    uncovered Google uniqueness catches are defensive paths behind immediate SQLite
    transactions and in-transaction duplicate prechecks. c8 also reports the `finally`
    locations in the description and OAuth services as uncovered synthetic branches, even
-   though tests verify timeout cleanup. The latest pre-final-push GitHub CI run also failed
-   its service coverage job for those unchanged thresholds; the other workflow jobs passed.
-   Do not weaken the gates; see `AGENT_LOG.md` for the new UI test results.
+   though tests verify timeout cleanup. GitHub CI for `bcee92b` failed its service
+   coverage job at 98.41% lines and 98.71% branches against the unchanged 100% gates;
+   the test, spec, and MCP jobs passed. Do not weaken the gates; see `AGENT_LOG.md`.
 3. **Medium — model availability and price:** the Gemini client is pinned in code to
    `gemini-2.0-flash`. The official pricing page accessed 2026-11-25 does not list that
    model, so a current per-call dollar price cannot be substantiated. Do not enable a paid
@@ -204,6 +203,7 @@ provide an independent per-caller authentication mechanism.
   responses; screenshots are in `docs/ui-evidence/`.
 - `npm run coverage` runs the real Mocha suite through c8 and still fails the unchanged
   100% service line/branch gates; the measured values are included above.
-- The production health endpoint and homepage returned 200 before the final UI push.
-  Post-push asset, CI, database-persistence, live OAuth, and paid-model checks are not yet
-  claimed.
+- Post-push production health, homepage, database-backed events read, and changed frontend
+  assets were verified; the asset bytes matched the local committed files. CI status is
+  recorded above. Database persistence across restarts, live OAuth, and paid-model calls
+  are not claimed.
