@@ -2,17 +2,19 @@
 
 ## Live URL
 
-There is no deployed URL yet. `course.json` intentionally keeps `liveUrl` empty; do not
-replace it until the application is deployed at a real HTTPS address. After deployment,
-set `liveUrl` to the origin with no trailing slash, then run:
+The app is deployed at `https://p01--club-events--9pqmnx64xxql.code.run`, which matches
+`course.json`. On 2026-11-30, before the final UI changes were pushed, `/health` returned
+HTTP 200 with `{"status":"ok"}` and `/` returned HTTP 200 with the `Club Events` title.
+These checks do not prove that the latest UI changes have deployed or that SQLite is
+healthy; verify both after the final push.
 
 ```sh
 node checks/ex4.mjs
-curl -i https://<deployed-host>/health
+curl -i https://p01--club-events--9pqmnx64xxql.code.run/health
 ```
 
-The health endpoint currently reports process liveness only (`{"status":"ok"}`); it does
-not check that SQLite can read or write. Verify a real page as well as `/health`.
+The health endpoint reports process liveness only; it does not check that SQLite can read
+or write. Verify a database-backed page as well as `/health`.
 
 ## Concise deployment plan
 
@@ -25,8 +27,8 @@ not check that SQLite can read or write. Verify a real page as well as `/health`
 3. Confirm startup initialization, then check `/health` and database-backed behavior
    such as `/api/events`. Restart or replace the container and verify the same SQLite
    data remains available. Arrange and test volume backups before production use.
-4. After the deployed HTTPS site and persistence have been verified, set `course.json`'s
-   `liveUrl` to the real origin and run `node checks/ex4.mjs`.
+4. Keep `course.json`'s `liveUrl` synchronized with the deployed HTTPS origin. After each
+   release, verify the live frontend and `/health` with `node checks/ex4.mjs`.
 
 ## Build and run
 
@@ -91,25 +93,21 @@ currently hard-codes `gemini-2.0-flash`; setting `MODEL_NAME` does not change it
 
 ## Four states
 
-The browser UI has code and automated test coverage for loading, empty, error, and success
-flows, including model generation/failure behavior. On 2026-11-26 the first local probe
-used an in-memory database, which did not share initialized schema across processes. A
-follow-up used a disposable file-backed database; `/health`, `/api/events` (three future
-events), and the five existing HTML pages returned 200.
+On 2026-11-30, `npm test` passed 151 tests and `node checks/ui-browser.mjs` passed all
+browser assertions using an isolated local app, disposable SQLite database, and synthetic
+accounts. The browser audit exercised loading, empty, error, and success states, keyboard
+navigation, focus visibility, layout, and model suggestion behavior; no production
+accounts or model provider were used. Its cold-load pass measured CLS 0.0000 for all five
+routes at 380, 768, and 1280 CSS pixels. Held-response tests verified reserved loading
+cards on Events, My Events, and Organizer at all three widths. Persistent screenshots are
+linked from `docs/UI.md`.
 
-The user reports manually checking the responsive layouts in Chrome at 380, 768, and
-1280 CSS pixels, and exercising account registration, duplicate-email handling, event
-registration/cancellation, and successful logout. These are reported manual results,
-not checks independently performed by this report. The responsive-layout checklist
-item is ticked; the other UI checklist items remain unticked unless explicitly verified.
-Screenshots shown in chat are not stored or linked in the repository; no repository
-screenshots or durable links are available. They are not claimed as evidence for
-unseen states. `node checks/ex4.mjs` is reported at 26/29 structural checks; UI
-verification/evidence and the absent live URL remain gaps. No live URL was added because
-there is no deployment. Automated frontend tests and local HTTP requests verify
-authentication/session behavior, not visual layout or keyboard accessibility. A safe
-organizer test-account provisioning procedure is still undocumented. See `docs/UI.md`
-for the exact remaining UI checks.
+`node checks/ex4.mjs` passed 34/34, including the live health and homepage response.
+That live check ran before the final UI changes were pushed and only checks process
+liveness and the page title; the updated frontend still needs post-push verification.
+Chromium verified `html[lang]` and title semantics, but its accessibility tree omitted the
+language property; no screen-reader speech was tested. The UI checklist is complete based
+on its documented evidence, not on unperformed manual claims.
 
 ## Request waterfall
 
@@ -147,8 +145,9 @@ for the exact remaining UI checks.
 
 ## Gaps, ranked by risk
 
-1. **High — no live deployment:** no public URL, TLS check, host configuration, or deployed
-   persistence test exists. Add the actual URL to `course.json` only after verifying it.
+1. **High — deployment persistence and recovery:** `/health` and the homepage have
+   responded over HTTPS, but database persistence across restarts, backups, and restore
+   have not been verified.
 2. **High — service coverage gate fails:** the latest `npm run coverage` measured project
    statements/lines 92.30%, branches 89.66%, and functions 98.24%; the project-wide 80%
    gate passes. The service layer measured statements/lines 98.41%, branches 98.71%, and
@@ -156,14 +155,10 @@ for the exact remaining UI checks.
    uncovered Google uniqueness catches are defensive paths behind immediate SQLite
    transactions and in-transaction duplicate prechecks. c8 also reports the `finally`
    locations in the description and OAuth services as uncovered synthetic branches, even
-   though tests verify timeout cleanup. Keep the error handling and thresholds unchanged.
-   The test suite passes 150 Mocha tests; see `AGENT_LOG.md` for the detailed run.
-3. **Medium — UI evidence is incomplete:** the user reports Chrome checks of responsive
-   layouts at 380/768/1280 CSS pixels and selected account/event flows. The remaining
-   loading/empty/error/success checks across screens, keyboard/focus, contrast, accessible
-   names, title/language, touch-target, model UI, and persistent screenshot evidence are
-   listed in `docs/UI.md`. Chat-shared screenshots are not stored in the repository.
-4. **Medium — model availability and price:** the Gemini client is pinned in code to
+   though tests verify timeout cleanup. The latest pre-final-push GitHub CI run also failed
+   its service coverage job for those unchanged thresholds; the other workflow jobs passed.
+   Do not weaken the gates; see `AGENT_LOG.md` for the new UI test results.
+3. **Medium — model availability and price:** the Gemini client is pinned in code to
    `gemini-2.0-flash`. The official pricing page accessed 2026-11-25 does not list that
    model, so a current per-call dollar price cannot be substantiated. Do not enable a paid
    production key until model availability and current input/output token rates are
@@ -171,7 +166,7 @@ for the exact remaining UI checks.
    billable call is calculated as `(input tokens × input rate + output tokens × output
    rate) / 1,000,000`; output is capped at 300 tokens, input size varies, and actual cost
    is not measured here. No real provider call was made for this work.
-5. **Medium — organizer provisioning and recovery:** public registration creates students;
+4. **Medium — organizer provisioning and recovery:** public registration creates students;
    there is no verified deployment procedure for provisioning an organizer, nor a tested
    database backup/restore or multi-instance setup.
 
@@ -204,9 +199,11 @@ provide an independent per-caller authentication mechanism.
 
 ## How I checked
 
-- `npm test` and MCP conformance are recorded in `AGENT_LOG.md` after the final run.
-- `npm run coverage` runs the real Mocha suite through c8 and fails on the thresholds
-  above; the measured values are included in this report.
-- Docker build, runtime, health, and persistence checks will be recorded here only after
-  they actually pass. No deployment, browser screenshots, live OAuth, or paid model call
-  is claimed.
+- `npm test`, `node checks/ui-browser.mjs`, and `node checks/ex4.mjs` results are recorded
+  in `AGENT_LOG.md`. The browser audit uses only local synthetic data and mocked model
+  responses; screenshots are in `docs/ui-evidence/`.
+- `npm run coverage` runs the real Mocha suite through c8 and still fails the unchanged
+  100% service line/branch gates; the measured values are included above.
+- The production health endpoint and homepage returned 200 before the final UI push.
+  Post-push asset, CI, database-persistence, live OAuth, and paid-model checks are not yet
+  claimed.

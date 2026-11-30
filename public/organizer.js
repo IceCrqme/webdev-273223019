@@ -63,6 +63,29 @@
     return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   }
 
+  function showLoadingCards(list, count) {
+    list.replaceChildren();
+    for (let index = 0; index < count; index += 1) {
+      const item = document.createElement('li');
+      item.className = 'event-card organizer-event-card loading-card';
+      item.setAttribute('aria-hidden', 'true');
+      item.setAttribute('data-loading-placeholder', '');
+      item.append(
+        createLoadingBar('loading-card__bar--title'),
+        createLoadingBar(),
+        createLoadingBar('loading-card__bar--short'),
+        createLoadingBar('loading-card__bar--action')
+      );
+      list.appendChild(item);
+    }
+  }
+
+  function createLoadingBar(className = '') {
+    const bar = document.createElement('span');
+    bar.className = `loading-card__bar ${className}`.trim();
+    return bar;
+  }
+
   function dateInputValue(dateValue) {
     const date = new Date(dateValue);
     if (Number.isNaN(date.getTime())) return '';
@@ -132,12 +155,13 @@
 
   async function loadEvents(preserveStatus = false) {
     const list = listElement();
-    if (list) list.replaceChildren();
+    if (list) showLoadingCards(list, 2);
     if (!preserveStatus) setStatus('Loading organizer events...', 'loading');
 
     try {
       const response = await request('/api/organizer/events');
       if (!response.ok) {
+        if (list) list.replaceChildren();
         await responseError(response, 'load events');
         return false;
       }
@@ -145,10 +169,14 @@
       const events = await response.json();
       renderEvents(events);
       if (!preserveStatus) {
-        setStatus(events.length ? '' : 'No events to manage yet.', events.length ? 'success' : 'empty');
+        setStatus(
+          events.length ? '' : 'No events to manage yet. Use the Create an event form to get started.',
+          events.length ? 'success' : 'empty'
+        );
       }
       return true;
     } catch (error) {
+      if (list) list.replaceChildren();
       setStatus('Could not load events. Please try again.', 'error');
       return false;
     }

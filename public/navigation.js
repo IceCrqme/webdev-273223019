@@ -1,14 +1,25 @@
 (function () {
-  const guestLinks = () => Array.from(document.querySelectorAll('[data-auth-guest]'));
-  const userElement = () => document.querySelector('#auth-nav-user');
-  const logoutButton = () => document.querySelector('#auth-nav-logout');
-  const navStatus = () => document.querySelector('#auth-nav-status');
+  const authControls = () => document.querySelector('#auth-controls');
+  const guestLinks = () => Array.from(authControls()?.querySelectorAll('[data-auth-guest]') || []);
+  const authStates = () => Array.from(authControls()?.querySelectorAll('[data-auth-state]') || []);
+  const userElement = () => authControls()?.querySelector('#auth-nav-user');
+  const logoutButton = () => authControls()?.querySelector('#auth-nav-logout');
+  const navStatus = () => authControls()?.querySelector('#auth-nav-status');
   const authPanel = () => document.querySelector('#auth-panel');
   const authSessionStatus = () => document.querySelector('#auth-session-status');
   const googleLinkPanel = () => document.querySelector('#google-link-panel');
   let initialization;
 
+  function setAuthState(state) {
+    const controls = authControls();
+    if (controls) controls.dataset.state = state;
+    authStates().forEach((element) => {
+      element.hidden = element.dataset.authState !== state;
+    });
+  }
+
   function showGuest() {
+    setAuthState('guest');
     guestLinks().forEach((link) => { link.hidden = false; });
     const user = userElement();
     if (user) {
@@ -31,6 +42,7 @@
   }
 
   function showSignedIn(profile) {
+    setAuthState('signed-in');
     guestLinks().forEach((link) => { link.hidden = true; });
     const user = userElement();
     if (user) {
@@ -57,6 +69,7 @@
   }
 
   function showUnavailable() {
+    setAuthState('status');
     guestLinks().forEach((link) => { link.hidden = true; });
     const user = userElement();
     if (user) {
@@ -121,6 +134,8 @@
 
     button.disabled = true;
     button.textContent = 'Logging out...';
+    const controls = authControls();
+    if (controls) controls.dataset.state = 'logging-out';
     const status = navStatus();
     if (status) {
       status.textContent = 'Logging out...';
@@ -162,6 +177,7 @@
         status.dataset.state = 'error';
         status.hidden = false;
       }
+      if (controls) controls.dataset.state = 'signed-in-message';
     } finally {
       button.disabled = false;
       button.textContent = 'Log out';

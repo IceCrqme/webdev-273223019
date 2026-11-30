@@ -15,6 +15,27 @@
     return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   }
 
+  function showLoadingCard(list) {
+    list.replaceChildren();
+    const item = document.createElement('li');
+    item.className = 'event-card my-event-card loading-card';
+    item.setAttribute('aria-hidden', 'true');
+    item.setAttribute('data-loading-placeholder', '');
+    item.append(
+      createLoadingBar('loading-card__bar--title'),
+      createLoadingBar(),
+      createLoadingBar('loading-card__bar--short'),
+      createLoadingBar('loading-card__bar--action')
+    );
+    list.appendChild(item);
+  }
+
+  function createLoadingBar(className = '') {
+    const bar = document.createElement('span');
+    bar.className = `loading-card__bar ${className}`.trim();
+    return bar;
+  }
+
   function renderRegistrations(registrations) {
     const list = listElement();
     if (!list) return;
@@ -62,7 +83,7 @@
   async function loadRegistrations(options = {}) {
     const preserveStatus = options.preserveStatus;
     const list = listElement();
-    if (list) list.replaceChildren();
+    if (list) showLoadingCard(list);
     if (!preserveStatus) setStatus('Loading your registrations...', 'loading');
 
     try {
@@ -70,12 +91,14 @@
         credentials: 'same-origin',
       });
       if (!response.ok) {
+        if (list) list.replaceChildren();
         setStatus(accessError(response.status), 'error');
         return false;
       }
 
       const registrations = await response.json();
       if (!Array.isArray(registrations)) {
+        if (list) list.replaceChildren();
         setStatus('Could not load your registrations. Please try again.', 'error');
         return false;
       }
@@ -83,12 +106,13 @@
       renderRegistrations(registrations);
       if (!preserveStatus) {
         setStatus(
-          registrations.length ? '' : 'No registrations yet.',
+          registrations.length ? '' : 'No registrations yet. Browse upcoming events to find one.',
           registrations.length ? 'success' : 'empty'
         );
       }
       return true;
     } catch (error) {
+      if (list) list.replaceChildren();
       setStatus('Could not load your registrations. Please try again.', 'error');
       return false;
     }

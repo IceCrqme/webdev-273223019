@@ -14,13 +14,21 @@
       </header>
 
       <nav class="site-nav" aria-label="Main navigation">
-        <a href="/">Events</a>
-        <a data-auth-guest hidden href="/login.html">Log in</a>
-        <a href="/my-events.html">My Events</a>
-        <a href="/organizer.html">Organizer Dashboard</a>
-        <span id="auth-nav-user" role="status" hidden></span>
-        <button id="auth-nav-logout" class="secondary-button" type="button" hidden>Log out</button>
-        <span id="auth-nav-status" role="status" aria-live="polite">Checking sign-in status...</span>
+        <div class="site-nav__links">
+          <a href="/">Events</a>
+          <a href="/my-events.html">My Events</a>
+          <a href="/organizer.html">Organizer Dashboard</a>
+        </div>
+        <div class="site-nav__auth" id="auth-controls" data-state="status">
+          <div class="site-nav__auth-state" data-auth-state="guest" hidden>
+            <a data-auth-guest hidden href="/login.html">Log in</a>
+          </div>
+          <div class="site-nav__auth-state" data-auth-state="signed-in" hidden>
+            <span id="auth-nav-user" role="status" hidden></span>
+            <button id="auth-nav-logout" class="secondary-button" type="button" hidden>Log out</button>
+          </div>
+          <span id="auth-nav-status" role="status" aria-live="polite">Checking sign-in status...</span>
+        </div>
       </nav>
 
       <p id="auth-session-status" class="status" role="status" aria-live="polite">

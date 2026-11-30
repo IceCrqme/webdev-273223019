@@ -22,6 +22,29 @@
     status.append(retry);
   }
 
+  function showLoadingCards(list, count) {
+    list.replaceChildren();
+    for (let index = 0; index < count; index += 1) {
+      const card = document.createElement('article');
+      card.className = 'event-card loading-card';
+      card.setAttribute('aria-hidden', 'true');
+      card.setAttribute('data-loading-placeholder', '');
+      card.append(
+        createLoadingBar('loading-card__bar--title'),
+        createLoadingBar(),
+        createLoadingBar('loading-card__bar--short'),
+        createLoadingBar('loading-card__bar--action')
+      );
+      list.appendChild(card);
+    }
+  }
+
+  function createLoadingBar(className = '') {
+    const bar = document.createElement('span');
+    bar.className = `loading-card__bar ${className}`.trim();
+    return bar;
+  }
+
   function formatDate(dateValue) {
     const date = new Date(dateValue);
     if (Number.isNaN(date.getTime())) return dateValue;
@@ -70,7 +93,7 @@
   async function loadEvents(options) {
     const preserveStatus = options && options.preserveStatus;
     const list = listElement();
-    if (list) list.replaceChildren();
+    if (list) showLoadingCards(list, 3);
     if (!preserveStatus) setStatus('Loading upcoming events...', 'loading');
 
     try {
@@ -88,6 +111,7 @@
       renderEvents(events);
       return true;
     } catch (error) {
+      if (list) list.replaceChildren();
       if (!preserveStatus) {
         setLoadingError();
       }

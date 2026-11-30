@@ -176,8 +176,25 @@ function createNavigationDocument() {
   const googleLinkPanel = createNode('section');
   googleLinkPanel.hidden = true;
   const authSessionStatus = createNode('p');
+  const authStates = ['guest', 'signed-in'].map((state) => {
+    const element = createNode('div');
+    element.dataset.authState = state;
+    element.hidden = true;
+    return element;
+  });
+  const authControls = {
+    dataset: { state: 'status' },
+    querySelector(selector) {
+      return elements[selector] || null;
+    },
+    querySelectorAll(selector) {
+      if (selector === '[data-auth-state]') return authStates;
+      return selector === '[data-auth-guest]' ? guestLinks : [];
+    },
+  };
   const documentListeners = {};
   const elements = {
+    '#auth-controls': authControls,
     '#auth-nav-user': user,
     '#auth-nav-logout': logout,
     '#auth-nav-status': status,
@@ -192,7 +209,7 @@ function createNavigationDocument() {
         return elements[selector] || null;
       },
       querySelectorAll(selector) {
-        return selector === '[data-auth-guest]' ? guestLinks : [];
+        return [];
       },
       addEventListener(type, listener) {
         documentListeners[type] = listener;
@@ -200,6 +217,7 @@ function createNavigationDocument() {
     },
     documentListeners,
     guestLinks,
+    authStates,
     user,
     logout,
     status,
@@ -400,10 +418,15 @@ describe('Exercise 3: AC-26 frontend event states', () => {
   it('AC-26: loading state is visible while events are pending', async () => {
     let resolveFetch;
     const pending = new Promise((resolve) => { resolveFetch = resolve; });
-    const { api, status } = await loadFrontend(() => pending);
+    const { api, status, list } = await loadFrontend(() => pending);
     const loadPromise = api.loadEvents();
 
     assert.match(status.textContent, /Loading upcoming events/i);
+    assert.strictEqual(list.children.length, 3);
+    assert.ok(list.children.every((card) => (
+      card.attributes['aria-hidden'] === 'true'
+      && card.attributes['data-loading-placeholder'] === ''
+    )));
 
     resolveFetch(jsonResponse(200, []));
     await loadPromise;
@@ -900,6 +923,11 @@ describe('AC-5, AC-8: Organizer dashboard frontend', () => {
     const loading = api.initialize();
     await listStarted;
     assert.match(status.textContent, /Loading/i);
+    assert.strictEqual(list.children.length, 2);
+    assert.ok(list.children.every((card) => (
+      card.attributes['aria-hidden'] === 'true'
+      && card.attributes['data-loading-placeholder'] === ''
+    )));
     resolveList(jsonResponse(200, []));
     await loading;
     assert.match(status.textContent, /No events/i);
@@ -1158,8 +1186,14 @@ describe('AC-2, AC-14: email and password authentication frontend', () => {
     const styles = await request(app).get('/styles.css');
     assert.strictEqual(styles.status, 200);
     const navigationRule = styles.text.match(/\.site-nav\s*\{([^}]+)\}/)?.[1] ?? '';
+    const navigationLinksRule = styles.text.match(/\.site-nav__links\s*\{([^}]+)\}/)?.[1] ?? '';
+    const authControlsRule = styles.text.match(/\.site-nav__auth\s*\{([^}]+)\}/)?.[1] ?? '';
+    const authStateRule = styles.text.match(/\.site-nav__auth-state\s*\{([^}]+)\}/)?.[1] ?? '';
     const linkRule = styles.text.match(/\.site-nav a\s*\{([^}]+)\}/)?.[1] ?? '';
-    assert.match(navigationRule, /flex-wrap:\s*wrap/);
+    assert.match(navigationRule, /display:\s*grid/);
+    assert.match(navigationLinksRule, /flex-wrap:\s*wrap/);
+    assert.match(authControlsRule, /display:\s*grid/);
+    assert.match(authStateRule, /grid-area:\s*1\s*\/\s*1/);
     assert.match(linkRule, /display:\s*inline-flex/);
     assert.match(linkRule, /min-width:\s*44px/);
     assert.match(linkRule, /min-height:\s*44px/);
@@ -1177,6 +1211,8 @@ describe('AC-2, AC-14: email and password authentication frontend', () => {
 
     await page.documentListeners.DOMContentLoaded();
 
+    assert.ok(!page.authStates.find((element) => element.dataset.authState === 'guest').hidden);
+    assert.ok(page.authStates.find((element) => element.dataset.authState === 'signed-in').hidden);
     assert.ok(page.guestLinks.every((link) => !link.hidden));
     assert.strictEqual(page.logout.hidden, true);
     assert.strictEqual(page.authPanel.hidden, false);
@@ -1204,6 +1240,8 @@ describe('AC-2, AC-14: email and password authentication frontend', () => {
 
     await page.documentListeners.DOMContentLoaded();
 
+    assert.ok(page.authStates.find((element) => element.dataset.authState === 'guest').hidden);
+    assert.ok(!page.authStates.find((element) => element.dataset.authState === 'signed-in').hidden);
     assert.ok(page.guestLinks.every((link) => link.hidden));
     assert.strictEqual(page.user.textContent, 'Signed in as signed-in@example.com');
     assert.strictEqual(page.user.hidden, false);
@@ -1434,6 +1472,9 @@ describe('AC-6, AC-19: student My Events frontend', () => {
     });
     const loading = page.documentListeners.DOMContentLoaded();
     assert.match(page.status.textContent, /Loading your registrations/i);
+    assert.strictEqual(page.list.children.length, 1);
+    assert.strictEqual(page.list.children[0].attributes['aria-hidden'], 'true');
+    assert.strictEqual(page.list.children[0].attributes['data-loading-placeholder'], '');
 
     resolveList(jsonResponse(200, []));
     await loading;

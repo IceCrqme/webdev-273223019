@@ -5,12 +5,19 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
+  --space-control-y: 0.625rem;
   --text-small: 0.875rem;
   --text-body: 1rem;
+  --text-section-heading: 1.25rem;
+  --text-card-heading: 1.2rem;
   --text-title: 1.5rem;
+  --loading-card-min-height: 15rem;
+  --loading-card-bar-height: 0.75rem;
+  --loading-card-title-height: 1.25rem;
   --color-text: #172033;
   --color-muted: #5c667a;
   --color-border: #d7dce5;
+  --color-loading-placeholder: #e7eaf0;
   --color-primary: #2457c5;
   --color-primary-hover: #1b438f;
   --color-success: #17643a;
@@ -41,10 +48,81 @@ body {
 }
 
 .site-nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   margin-bottom: var(--space-5);
+}
+
+.site-nav__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.site-nav__auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 3rem;
+  min-width: 0;
+}
+
+.site-nav__auth-state {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 3rem;
+  min-width: 0;
+}
+
+.site-nav__auth-state[hidden] {
+  display: grid;
+  visibility: hidden;
+}
+
+.site-nav #auth-nav-user {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.site-nav__auth-state #auth-nav-logout {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.site-nav__auth #auth-nav-status {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  min-height: 3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.site-nav__auth #auth-nav-status[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+
+@media (max-width: 767px) {
+  .site-nav__auth,
+  .site-nav__auth-state,
+  .site-nav__auth #auth-nav-status {
+    min-height: 4.5rem;
+  }
+}
+
+.site-nav__auth[data-state="logging-out"] #auth-nav-status,
+.site-nav__auth[data-state="signed-in-message"] #auth-nav-status {
+  grid-area: 2 / 1;
 }
 
 .site-nav a {
@@ -70,6 +148,13 @@ body {
   text-decoration: none;
 }
 
+.auth-panel a:not(.auth-provider-link) {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+}
+
 .auth-panel {
   width: min(100%, 32rem);
   margin: 0 auto;
@@ -81,7 +166,7 @@ body {
 
 .auth-panel h2 {
   margin: 0 0 var(--space-4);
-  font-size: 1.25rem;
+  font-size: var(--text-section-heading);
 }
 
 #auth-form {
@@ -159,6 +244,37 @@ h1 {
   padding: var(--space-5);
 }
 
+.loading-card {
+  display: flex;
+  min-height: var(--loading-card-min-height);
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.loading-card__bar {
+  display: block;
+  width: 100%;
+  height: var(--loading-card-bar-height);
+  border-radius: 999px;
+  background: var(--color-loading-placeholder);
+}
+
+.loading-card__bar--title {
+  width: 62%;
+  height: var(--loading-card-title-height);
+}
+
+.loading-card__bar--short {
+  width: 72%;
+}
+
+.loading-card__bar--action {
+  width: 7rem;
+  min-height: 44px;
+  margin-top: auto;
+  border-radius: 0.375rem;
+}
+
 .event-card h2 {
   margin: 0 0 var(--space-2);
   font-size: var(--text-title);
@@ -178,7 +294,7 @@ h1 {
   min-height: 44px;
   border: 0;
   border-radius: 0.375rem;
-  padding: 0.625rem var(--space-4);
+  padding: var(--space-control-y) var(--space-4);
   color: #fff;
   background: var(--color-primary);
   font: inherit;
@@ -217,7 +333,7 @@ h1 {
 .organizer-panel h2,
 .organizer-events-panel h2 {
   margin: 0 0 var(--space-4);
-  font-size: 1.25rem;
+  font-size: var(--text-section-heading);
 }
 
 #event-form {
@@ -266,7 +382,7 @@ h1 {
   min-height: 44px;
   border: 1px solid var(--color-border);
   border-radius: 0.375rem;
-  padding: 0.625rem var(--space-4);
+  padding: var(--space-control-y) var(--space-4);
   color: var(--color-text);
   background: #fff;
   font: inherit;
@@ -294,12 +410,12 @@ h1 {
 
 .my-event-card h2 {
   margin: 0 0 var(--space-2);
-  font-size: 1.2rem;
+  font-size: var(--text-card-heading);
 }
 
 .organizer-event-card h3 {
   margin: 0 0 var(--space-2);
-  font-size: 1.2rem;
+  font-size: var(--text-card-heading);
 }
 
 .organizer-event-card .organizer-event-actions {
@@ -314,6 +430,12 @@ h1 {
   .organizer-layout {
     grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.2fr);
     align-items: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-nav {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 32rem);
   }
 }
 
