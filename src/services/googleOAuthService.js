@@ -52,24 +52,26 @@ function createGoogleOAuthService({
   async function fetchJson(url, options = {}) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    try {
-      const response = await fetchImpl(url, {
-        ...options,
-        redirect: 'error',
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('OAUTH_PROVIDER_ERROR');
-      const body = await response.json();
-      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    const operation = (async () => {
+      try {
+        const response = await fetchImpl(url, {
+          ...options,
+          redirect: 'error',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('OAUTH_PROVIDER_ERROR');
+        const body = await response.json();
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          throw new Error('OAUTH_PROVIDER_ERROR');
+        }
+        return body;
+      } catch (error) {
+        if (error.message === 'OAUTH_PROVIDER_ERROR') throw error;
         throw new Error('OAUTH_PROVIDER_ERROR');
       }
-      return body;
-    } catch (error) {
-      if (error.message === 'OAUTH_PROVIDER_ERROR') throw error;
-      throw new Error('OAUTH_PROVIDER_ERROR');
-    } finally {
-      clearTimeout(timeout);
-    }
+    })();
+
+    return operation.finally(() => clearTimeout(timeout));
   }
 
   async function getProviderMetadata() {

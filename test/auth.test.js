@@ -20,6 +20,28 @@ const app = require('../src/app');
 const db = require('../src/data/db');
 const authService = require('../src/services/authService');
 
+function withPrepareFaults(faults, callback) {
+  const originalPrepare = db.prepare;
+  db.prepare = function prepareWithFaults(sql) {
+    const normalizedSql = sql.replace(/\s+/g, ' ').trim();
+    const fault = faults.find((candidate) => candidate.matches(normalizedSql));
+    if (fault) return fault.statement(normalizedSql);
+    return originalPrepare.call(this, sql);
+  };
+
+  try {
+    return callback();
+  } finally {
+    db.prepare = originalPrepare;
+  }
+}
+
+function databaseError(message, code) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
 describe('AC-14: Authentication Tests', () => {
   const agent = request.agent(app);
   const testEmail = 'testuser@example.com';
@@ -236,6 +258,126 @@ describe('AC-14: Authentication Tests', () => {
     assert.strictEqual(
       db.prepare('SELECT google_id FROM users WHERE id = ?').get(linkedUser.id).google_id,
       'google-conflict-subject'
+    );
+  });
+
+  it('returns the concurrent Google user after a unique insert conflict', () => {
+    const subject = 'auth-service-concurrent-subject';
+    const winner = {
+      id: 7001,
+      email: 'concurrent-google@example.com',
+      role: 'student',
+    };
+    const uniqueError = databaseError('duplicate Google identity', 'SQLITE_CONSTRAINT_UNIQUE');
+    let subjectLookups = 0;
+
+    const user = withPrepareFaults([
+      {
+        matches: (sql) => sql === 'SELECT id, email, role FROM users WHERE google_id = ?',
+        statement: () => ({
+          get: () => {
+            subjectLookups += 1;
+            return subjectLookups === 1 ? undefined : winner;
+          },
+        }),
+      },
+      {
+        matches: (sql) => sql.startsWith(
+          'INSERT INTO users (email, password, google_id, role)'
+        ),
+        statement: () => ({ run: () => { throw uniqueError; } }),
+      },
+    ], () => authService.findOrCreateGoogleUser({
+      subject,
+      email: winner.email,
+      emailVerified: true,
+    }));
+
+    assert.deepStrictEqual(user, winner);
+    assert.strictEqual(subjectLookups, 2);
+  });
+
+  it('maps an unresolved Google user insert conflict to GOOGLE_EMAIL_CONFLICT', () => {
+    const uniqueError = databaseError('duplicate email', 'SQLITE_CONSTRAINT_UNIQUE');
+
+    withPrepareFaults([{
+      matches: (sql) => sql.startsWith(
+        'INSERT INTO users (email, password, google_id, role)'
+      ),
+      statement: () => ({ run: () => { throw uniqueError; } }),
+    }], () => {
+      assert.throws(() => authService.findOrCreateGoogleUser({
+        subject: 'auth-service-unresolved-subject',
+        email: 'unresolved-google@example.com',
+        emailVerified: true,
+      }), { message: 'GOOGLE_EMAIL_CONFLICT' });
+    });
+  });
+
+  it('propagates non-unique Google user insert errors unchanged', () => {
+    const databaseBusy = databaseError('database is busy', 'SQLITE_BUSY');
+
+    withPrepareFaults([{
+      matches: (sql) => sql.startsWith(
+        'INSERT INTO users (email, password, google_id, role)'
+      ),
+      statement: () => ({ run: () => { throw databaseBusy; } }),
+    }], () => {
+      assert.throws(() => authService.findOrCreateGoogleUser({
+        subject: 'auth-service-busy-subject',
+        email: 'busy-google@example.com',
+        emailVerified: true,
+      }), (error) => error === databaseBusy);
+    });
+  });
+
+  it('maps a unique Google account-link update failure to GOOGLE_ACCOUNT_LINKED', () => {
+    const localUser = db.prepare(
+      'INSERT INTO users (email, password, role) VALUES (?, ?, ?)'
+    ).run('link-update-conflict@example.com', 'unused-hash', 'student');
+    const uniqueError = databaseError('duplicate Google identity', 'SQLITE_CONSTRAINT_UNIQUE');
+
+    withPrepareFaults([{
+      matches: (sql) => sql.startsWith(
+        'UPDATE users SET google_id = ? WHERE id = ? AND google_id IS NULL'
+      ),
+      statement: () => ({ run: () => { throw uniqueError; } }),
+    }], () => {
+      assert.throws(() => authService.linkGoogleAccount(
+        Number(localUser.lastInsertRowid),
+        'auth-service-link-conflict-subject'
+      ), { message: 'GOOGLE_ACCOUNT_LINKED' });
+    });
+
+    assert.strictEqual(
+      db.prepare('SELECT google_id FROM users WHERE id = ?')
+        .get(localUser.lastInsertRowid).google_id,
+      null
+    );
+  });
+
+  it('propagates non-unique Google account-link update errors unchanged', () => {
+    const localUser = db.prepare(
+      'INSERT INTO users (email, password, role) VALUES (?, ?, ?)'
+    ).run('link-update-busy@example.com', 'unused-hash', 'student');
+    const databaseBusy = databaseError('database is busy', 'SQLITE_BUSY');
+
+    withPrepareFaults([{
+      matches: (sql) => sql.startsWith(
+        'UPDATE users SET google_id = ? WHERE id = ? AND google_id IS NULL'
+      ),
+      statement: () => ({ run: () => { throw databaseBusy; } }),
+    }], () => {
+      assert.throws(() => authService.linkGoogleAccount(
+        Number(localUser.lastInsertRowid),
+        'auth-service-link-busy-subject'
+      ), (error) => error === databaseBusy);
+    });
+
+    assert.strictEqual(
+      db.prepare('SELECT google_id FROM users WHERE id = ?')
+        .get(localUser.lastInsertRowid).google_id,
+      null
     );
   });
 

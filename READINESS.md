@@ -147,17 +147,7 @@ documented evidence, not on unperformed manual claims.
 1. **High — deployment persistence and recovery:** `/health` and the homepage have
    responded over HTTPS, but database persistence across restarts, backups, and restore
    have not been verified.
-2. **High — service coverage gate fails:** the latest `npm run coverage` measured project
-   statements/lines 92.30%, branches 89.66%, and functions 98.24%; the project-wide 80%
-   gate passes. The service layer measured statements/lines 98.41%, branches 98.71%, and
-   functions 100%; its configured 100% statement/line and branch gates still fail. The
-   uncovered Google uniqueness catches are defensive paths behind immediate SQLite
-   transactions and in-transaction duplicate prechecks. c8 also reports the `finally`
-   locations in the description and OAuth services as uncovered synthetic branches, even
-   though tests verify timeout cleanup. GitHub CI for `bcee92b` failed its service
-   coverage job at 98.41% lines and 98.71% branches against the unchanged 100% gates;
-   the test, spec, and MCP jobs passed. Do not weaken the gates; see `AGENT_LOG.md`.
-3. **Medium — model availability and price:** the Gemini client is pinned in code to
+2. **Medium — model availability and price:** the Gemini client is pinned in code to
    `gemini-2.0-flash`. The official pricing page accessed 2026-11-25 does not list that
    model, so a current per-call dollar price cannot be substantiated. Do not enable a paid
    production key until model availability and current input/output token rates are
@@ -165,7 +155,7 @@ documented evidence, not on unperformed manual claims.
    billable call is calculated as `(input tokens × input rate + output tokens × output
    rate) / 1,000,000`; output is capped at 300 tokens, input size varies, and actual cost
    is not measured here. No real provider call was made for this work.
-4. **Medium — organizer provisioning and recovery:** public registration creates students;
+3. **Medium — organizer provisioning and recovery:** public registration creates students;
    there is no verified deployment procedure for provisioning an organizer, nor a tested
    database backup/restore or multi-instance setup.
 
@@ -201,9 +191,12 @@ provide an independent per-caller authentication mechanism.
 - `npm test`, `node checks/ui-browser.mjs`, and `node checks/ex4.mjs` results are recorded
   in `AGENT_LOG.md`. The browser audit uses only local synthetic data and mocked model
   responses; screenshots are in `docs/ui-evidence/`.
-- `npm run coverage` runs the real Mocha suite through c8 and still fails the unchanged
-  100% service line/branch gates; the measured values are included above.
+- `npm run coverage` passes the existing project thresholds (93.18% statements/lines,
+  90.66% branches, and 98.24% functions) and all four 100% service-layer metrics. The
+  service cleanup uses `Promise.finally` so c8 does not count V8's unexecuted synthetic
+  `finally` delimiter ranges as missing branches; the timeout cleanup itself is exercised.
 - Post-push production health, homepage, database-backed events read, and changed frontend
-  assets were verified; the asset bytes matched the local committed files. CI status is
-  recorded above. Database persistence across restarts, live OAuth, and paid-model calls
-  are not claimed.
+  assets were verified; the asset bytes matched the local committed files. The previous CI
+  coverage failure is historical; these final checks ran locally on uncommitted changes,
+  so no CI result for this revision is claimed. Database persistence across restarts, live
+  OAuth, and paid-model calls are not claimed.

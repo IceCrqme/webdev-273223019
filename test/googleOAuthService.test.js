@@ -223,6 +223,83 @@ describe('Google OAuth service', () => {
     }
   });
 
+  it('aborts timed-out provider requests and clears the timeout', async () => {
+    const originalSetTimeout = global.setTimeout;
+    const originalClearTimeout = global.clearTimeout;
+    const timeoutHandle = {};
+    let timeoutCallback;
+    let clearedHandle;
+    let receivedSignal;
+    global.setTimeout = (callback, delay) => {
+      assert.strictEqual(delay, 10000);
+      timeoutCallback = callback;
+      return timeoutHandle;
+    };
+    global.clearTimeout = (handle) => {
+      clearedHandle = handle;
+    };
+
+    try {
+      const service = createGoogleOAuthService({
+        fetchImpl: (_url, options) => {
+          receivedSignal = options.signal;
+          return new Promise((resolve, reject) => {
+            receivedSignal.addEventListener(
+              'abort',
+              () => reject(new Error('request aborted')),
+              { once: true }
+            );
+          });
+        },
+      });
+
+      const pendingRequest = service.createAuthorizationUrl({
+        state: 'state-value',
+        nonce: 'nonce-value',
+        codeChallenge: 'challenge-value',
+      });
+      assert.strictEqual(typeof timeoutCallback, 'function');
+      timeoutCallback();
+
+      await assert.rejects(pendingRequest, { message: 'OAUTH_PROVIDER_ERROR' });
+      assert.strictEqual(receivedSignal.aborted, true);
+      assert.strictEqual(clearedHandle, timeoutHandle);
+    } finally {
+      global.setTimeout = originalSetTimeout;
+      global.clearTimeout = originalClearTimeout;
+    }
+  });
+
+  it('maps synchronous fetch exceptions and clears the provider timeout', async () => {
+    const originalSetTimeout = global.setTimeout;
+    const originalClearTimeout = global.clearTimeout;
+    const timeoutHandle = {};
+    let clearedHandle;
+    global.setTimeout = () => timeoutHandle;
+    global.clearTimeout = (handle) => {
+      clearedHandle = handle;
+    };
+
+    try {
+      const service = createGoogleOAuthService({
+        fetchImpl: () => { throw new Error('synchronous network failure'); },
+      });
+
+      await assert.rejects(
+        service.createAuthorizationUrl({
+          state: 'state-value',
+          nonce: 'nonce-value',
+          codeChallenge: 'challenge-value',
+        }),
+        { message: 'OAUTH_PROVIDER_ERROR' }
+      );
+      assert.strictEqual(clearedHandle, timeoutHandle);
+    } finally {
+      global.setTimeout = originalSetTimeout;
+      global.clearTimeout = originalClearTimeout;
+    }
+  });
+
   it('rejects untrusted or malformed discovery metadata and provider responses', async () => {
     const invalidMetadata = [
       { ...metadata, issuer: 'https://attacker.example' },

@@ -62,23 +62,25 @@ function createEventDescriptionService({
       }, timeoutMs);
     });
 
-    try {
-      const request = Promise.resolve().then(() => client.generate({
-        ...details,
-        signal: controller.signal,
-      }));
-      const suggestion = await Promise.race([request, timeout]);
-      if (!isValidSuggestion(suggestion)) return makeFallback(details);
+    const operation = (async () => {
+      try {
+        const request = Promise.resolve().then(() => client.generate({
+          ...details,
+          signal: controller.signal,
+        }));
+        const suggestion = await Promise.race([request, timeout]);
+        if (!isValidSuggestion(suggestion)) return makeFallback(details);
 
-      return {
-        description: suggestion.trim(),
-        fallback: false,
-      };
-    } catch (error) {
-      return makeFallback(details);
-    } finally {
-      clearTimeout(timeoutHandle);
-    }
+        return {
+          description: suggestion.trim(),
+          fallback: false,
+        };
+      } catch (error) {
+        return makeFallback(details);
+      }
+    })();
+
+    return operation.finally(() => clearTimeout(timeoutHandle));
   }
 
   return { suggestDescription };

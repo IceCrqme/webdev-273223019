@@ -130,6 +130,35 @@ describe('Exercise 3: event description suggestions', () => {
     assert.match(result.description, /Community Garden Day/);
   });
 
+  it('falls back and clears the timeout when the provider throws synchronously', async () => {
+    const originalSetTimeout = global.setTimeout;
+    const originalClearTimeout = global.clearTimeout;
+    const timeoutHandle = {};
+    let clearedHandle;
+    global.setTimeout = () => timeoutHandle;
+    global.clearTimeout = (handle) => {
+      clearedHandle = handle;
+    };
+
+    try {
+      const service = createEventDescriptionService({
+        client: {
+          isConfigured: () => true,
+          generate: () => { throw new Error('synchronous provider failure'); },
+        },
+      });
+
+      const result = await service.suggestDescription(input);
+
+      assert.strictEqual(result.fallback, true);
+      assert.match(result.description, /Community Garden Day/);
+      assert.strictEqual(clearedHandle, timeoutHandle);
+    } finally {
+      global.setTimeout = originalSetTimeout;
+      global.clearTimeout = originalClearTimeout;
+    }
+  });
+
   it('rejects invalid titles and keyword lists before calling the provider', async () => {
     let calls = 0;
     const service = createEventDescriptionService({
