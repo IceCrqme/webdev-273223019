@@ -1,47 +1,45 @@
 # Defence notes
 
-<!-- Exercise 5 writes this, before the defence, while the project is fresh.
-     These are your own answers, in your own words. The question bank is on the course
-     site under Resources → The defence. The committee will not ask whether an agent
-     wrote the code; everyone in the room knows it did, and the course required it.
-     It will ask whether the system is yours. -->
-
 ## What it does
 
-<!-- Two sentences, then the demo. Who uses it, and for what. -->
+Club Events helps university students discover upcoming club events, reserve places and cancel their own registrations. Organizers manage events and can request editable AI-generated descriptions before explicitly saving an event.
+
+Demo: open Events, sign in, register for an event, open My Events and cancel the registration; then demonstrate the Organizer Dashboard and the AI suggestion or its fallback using a local test organizer.
 
 ## The three files I will open
 
-<!-- Pick them now, not on the day. One should show a rule being enforced,
-     one should show a boundary between layers, one is yours to choose. -->
+1. `src/services/eventService.js` — to explain where event and registration business rules belong, including capacity and duplicate registration checks.
+2. `src/routes/eventRoutes.js` — to explain the boundary between HTTP requests and service functions, and how the routes turn service results into HTTP responses.
+3. `src/services/eventDescriptionService.js` — to explain model suggestions, failure handling and the deterministic fallback.
 
-1. ``, because
-2. ``, because
-3. ``, because
+Before the defence, I will open these files and identify the exact functions used in the demo.
 
 ## Decisions I can defend
 
-<!-- One paragraph each: what I chose, what I rejected, and what would change my mind.
-     "The agent chose it" is not an answer. -->
-
-- Stack:
-- Where the rules live:
-- Authentication and authorization:
-- The model, and why that one:
-- What the MCP server exposes, and what it deliberately does not:
-- The database shape:
+- Stack: Node.js and Express serve a plain HTML, CSS and JavaScript frontend. This keeps the application small and avoids a separate frontend build. SQLite provides persistent relational storage without a separate database server. A larger multi-instance deployment would justify reconsidering the database and application architecture.
+- Where the rules live: HTTP routes handle requests and responses, services contain business rules, and the data layer accesses SQLite. MCP tools reuse service functions instead of maintaining another implementation of registration rules. This reduces duplicated logic and makes behavior easier to test.
+- Authentication and authorization: Authentication identifies the signed-in user; authorization determines which actions that user may perform. Local passwords are hashed with bcrypt. Google sign-in uses OpenID Connect with verified identity tokens and explicit account linking. Organizer operations use the current database role, and protected writes use CSRF protection. Students manage only their own registrations.
+- The model, and why that one: The current client uses Gemini 2.0 Flash for a small text-generation task: suggesting a description from an organizer-entered title and keywords. A hosted model avoids running a local model. The output is capped at 300 tokens, with a five-second timeout and a deterministic fallback. The result is editable and never automatically published. I would reconsider the model if availability, cost or output quality made it unsuitable. Current pricing and live provider behavior have not been verified.
+- What the MCP server exposes, and what it deliberately does not: `list_events`, `get_event_details` and `register_for_event` expose event discovery and registration through stdio. The registration tool uses a trusted process-level identity and the shared registration service. The interface is intended for trusted clients, not as an independently authenticated public service. The listed project tools do not expose organizer event management or account administration.
+- The database shape: Users represent accounts and roles; events contain event details and capacity; registrations connect users to events; linked authentication accounts connect external identities to local accounts. Sessions are persisted in SQLite. This relational structure separates event data from participation records and supports checking capacity and duplicate registrations.
 
 ## How I know it works
 
-<!-- Evidence, not claims. Which tests prove which acceptance criteria, what the
-     coverage numbers are and what they do not tell you, what you checked by hand. -->
+- The recorded December 3 test run passed 159 tests plus the legacy backend checks. The browser audit exercised loading, empty, error and success states, keyboard navigation, focus visibility, responsive layout and model suggestion behavior using synthetic data and mocked model responses.
+- AC-7 and AC-20 through AC-25 describe registration behavior, including capacity, duplicates, cancellation and error responses. AC-9 and AC-10 cover editable AI descriptions and manual fallback. AC-11 covers MCP tools and shared rules. The recorded OAuth suite passed 14 mocked cases; these are not live Google verification.
+- Recorded project coverage: 93.18% statements/lines, 90.66% branches and 98.24% functions. Service coverage reached 100% in all four metrics. Coverage measures executed code, not whether every possible behavior has been tested.
+- Exercise 4 passed 34/34 structural checks, including live health and homepage checks. The readiness report records successful database-backed event reads and matching deployed frontend assets. It does not establish persistence across container replacements.
+- Exercise 5 currently passes 14/16 structural checks. Peer feedback on my own project is pending, so the review replies and genuine test-first fix history are not complete. A final test and CI run will be needed after the peer-review changes.
 
 ## What is wrong with it
 
-<!-- List your gaps before the committee does. Ranked by risk, from READINESS.md. -->
+1. High: Database persistence across restarts, backup and recovery have not been verified. SQLite deployment assumes a single instance with a persistent volume.
+2. Medium: The configured Gemini model's current availability and pricing are unverified. No real provider call is claimed. The manual and deterministic fallback remain available.
+3. Medium: Organizer provisioning and recovery procedures have not been verified for production.
+4. Live Google OAuth has not been independently demonstrated; the documented OAuth tests use mocked responses.
+5. The MCP registration identity is trusted at the process boundary, not independently authenticated per caller. The configuration must remain limited to trusted clients.
+6. The specification contains older progress statements and incomplete traceability table cells. These should be reconciled with the actual tests and newer readiness evidence before submission.
 
 ## The thing in this repository I did not write and cannot explain
 
-<!-- Answer this one honestly, in writing, before the defence. Everybody has one.
-     Finding it now means you either learn it or say so plainly on the day, and both
-     of those go better than being shown it by somebody else. -->
+This section requires my own honest assessment before submission. A candidate for further study is `src/services/googleOAuthService.js`: I will trace the sign-in and explicit account-linking flows and explain the purpose of state, nonce, PKCE and identity-token verification in my own words. I will replace this paragraph with what I actually understand and what remains unclear after reviewing the code. I do not claim that I have already completed this study.

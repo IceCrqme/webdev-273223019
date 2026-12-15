@@ -187,3 +187,26 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Verification: `npm test` passed all 159 tests plus the legacy backend checks. `npm run coverage` passed: project coverage was 93.18% statements/lines, 90.66% branches, and 98.24% functions against the existing 80% gates; all four service-layer metrics were 100%. `node checks/ui-browser.mjs` passed all browser audit checks with CLS 0.0000 across all 15 route/viewport combinations; it refreshed the evidence screenshots. `node checks/ex4.mjs` passed 34/34 checks. `git diff --check` passed. The browser audit verified document language through `html[lang]` and `:lang(en)`; Chromium's accessibility tree omitted it, and screen-reader speech was not tested.
 - Limitations: Deployment persistence across restarts, backups/restores, live OAuth, and paid model-provider calls remain unverified. Model availability/pricing and organizer provisioning/recovery also remain open; see `READINESS.md`.
 - Changed: `src/services/eventDescriptionService.js`, `src/services/googleOAuthService.js`, `test/auth.test.js`, `test/eventDescriptionService.test.js`, `test/googleOAuthService.test.js`, `READINESS.md`, `AGENT_LOG.md`, and refreshed screenshots in `docs/ui-evidence/`.
+
+## 2026-12-15 · Exercise 5 peer review and defence preparation
+
+- Goal: Complete the independent peer review of Aleksandar Dimitrov Moev's Campus Events project (273223004).
+- Review process: Two independent agent passes using Gemini and GitHub Copilot, followed by manual verification in an isolated local workspace.
+- Verification: The reviewed project passed 73/73 automated tests, 12/12 MCP protocol checks and all configured coverage thresholds.
+- UI review: Checked responsive layout, text contrast and the AI suggestion fallback. Responsive layout issues were observed; contrast and the tested fallback interactions passed.
+- Documentation: Reviewed the specification, readiness report, architecture, model integration and development history.
+- Review results: Ten Copilot findings were recorded. Four are confirmed in the current draft and six remain unsure pending supporting evidence. Gemini reported no findings.
+- Changes: Prepared REVIEW.md and DEFENSE.md in my own repository. Preserved the previous Book Club Manager review as REVIEW_BOOK_CLUB.md.
+- Verification of my repository: Exercise 5 structural check passes 14/16.
+- Remaining work: Receive the partner's review, evaluate incoming findings, implement confirmed fixes using test-first commits, and complete the final verification.
+- Usage: Exact token counts, credits and costs for the review sessions have not been verified.
+
+## 2026-12-15 · Demo event dates and backend test maintenance
+
+- Findings: Fixed demonstration event dates had expired, causing the legacy backend test to receive an empty events list. The legacy test also reported failures without returning a nonzero exit code.
+- Changes: Demo events now use dates relative to database initialization (7, 14 and 21 days ahead). Existing event records are preserved. Removed the fixed year from the hackathon title.
+- Test maintenance: All four legacy backend failure branches now set process.exitCode to 1.
+- Verification: npm test passed all 159 Mocha tests and legacy backend checks with exit code 0.
+- Coverage: Project statements and lines 93.18%, branches 90.66%, functions 98.24%. All service-layer metrics remain at 100%. Both coverage gates passed with exit code 0.
+- Limitation: The legacy test failure exit paths were inspected but not independently exercised.
+- Changed: database/init.js and test_backend.js.
