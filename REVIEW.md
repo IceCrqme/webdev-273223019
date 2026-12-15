@@ -1,63 +1,75 @@
-# Review of github.com/nfarmaki/BoonClubManager_Demo
+# Peer review — Campus Events
 
-Reviewed commit: `fdb7218`
-Project: Book Club Manager
-Review checks completed on 2026-12-13; two independent agent passes preceded the manual checks.
+## Review information
+
+- Author of reviewed project: Aleksandar Dimitrov Moev (273223004)
+- Repository: `webdev-273223004`, branch `main`
+- Reviewed commit: `d6a4d209eab36fa5028a37b27b0c66f825f143a2`
+- Reviewer: Artem Vieshkin (273223019)
+- Review date: 15 December 2026
 
 ## Scope and method
 
-The target was frozen at the commit above. Runtime checks used an isolated Codespace copy with Docker containers `peer-app` and `review-db`, local PostgreSQL, port 3000 and test accounts. No destructive tests, password guessing or load tests were sent to the public deployment. No changes were committed or pushed to the peer's repository; the final working tree was clean. The reviewer selected all six verdicts and severities below. Static evidence is distinguished from observed runtime behavior.
+Two agent passes (Gemini and Copilot) preceded manual review. The reviewer used an isolated local Codespace, synthetic accounts, a local application and the project's existing test commands. No changes were committed to the reviewed repository. The final working tree was clean. Findings below distinguish retained evidence, provisional earlier observations and incomplete verification. Severity is a reviewer proposal, not an official grade.
 
-## Findings
+## Findings and verdicts
 
-| ID | Title | Severity | Location | Source | Verdict | Evidence |
-|---|---|---|---|---|---|---|
-| R1 | Login rate-limit state is process-local | low | `src/infra/loginLimiter.js:5-19,34-46` | pass A (A1) | confirmed | `createLoginLimiter` stores failures in a local `Map`, with no shared persistent counter. The comment at lines 8–9 explicitly notes the single-server assumption. A restart loses the counts and multiple instances would have separate counts. This is a documented architectural limitation, not a demonstrated production bypass; no restart/guessing attack was performed. A shared, expiring counter would be appropriate if deployment scales out. |
-| R2 | Authorization: existing browser sessions remain valid after password change | medium | `src/services/profile.js:44-60`; `src/routes/auth.js:36-44`; `src/routes/http.js:8-10` | pass A (A2), pass B (B1) | confirmed | On the local copy, register a fresh test user, sign in again with the same credentials to get a second independent session, call `GET /api/me` with session B, change the password with session A through `POST /api/me/password`, then repeat `GET /api/me` with B. Observed statuses: register 201, second login 200, B before 200, password change 204, B after 200, new-password login 200. The service updates the password hash but does not revoke other sessions; the route guard checks the stored user ID. Commit `addbe34` documents this limitation in `READINESS.md`. AC-75 requires the current session to remain signed in, not revocation of other sessions; this is a security-hardening issue rather than a claimed AC violation. Preserve the current session while invalidating other sessions, if implementing a fix. |
-| R3 | Health endpoint does not test database readiness | low | `src/app.js:32-33`; `SPEC.md`, AC-50 | pass A (A3) | false positive | The route returns a static successful liveness response. Local `GET /health` returned HTTP 200. AC-50 requires a successful health response and does not specify a database readiness probe. The route is intentionally a liveness check, so its lack of a DB query is not treated as a defect in that contract. A separate readiness probe is an optional operational improvement. No database outage was induced. |
-| R4 | Registration has no application-level rate limiter | low | `src/routes/auth.js:9-13`; `src/services/auth.js:50-74`; `src/app.js` | pass A (A4) | confirmed | The registration route delegates to `auth.register`; the inspected service validates input, hashes passwords and creates accounts without a registration-specific limiter. The inspected application middleware does not add a general limiter. This could consume resources through repeated account creation. No mass registration or load test was performed, and any hosting-edge controls remain unverified. A bounded registration rate limit would reduce abuse. |
-| R5 | Authorization: no application-level MCP access-token revocation | medium | `src/services/auth.js:12-13,35-48`; `src/data/repos.js:28-32`; `src/routes/auth.js:41-44` | pass B (B2) | confirmed | The token service issues time-limited tokens and validates the stored hash and expiry; the token repository and inspected HTTP routes provide issuance and lookup but no user-facing revocation operation. Password change also does not invalidate these tokens. A disclosed token may remain usable until expiry (30 days from issuance), subject to account availability and other controls. This was confirmed by code inspection, not by an end-to-end token revocation test. AC-43 to AC-45 cover authentication, hashes and issuance, not revocation. Consider explicit revocation and account-recovery invalidation. |
-| R6 | Layering / boundary: duplicated ID-range validation in HTTP and MCP adapters | low | `src/routes/http.js:14-18`; `src/mcp/tools.js:6-9` | manual verification of a previously peer-reported issue | confirmed | Both `idParam` and `clubIdArg` implement the same integer/range predicate using `MAX_ID`. HTTP converts the path parameter with `Number(value)`, while MCP expects an integer. The separate transport parsing is appropriate, but duplicating the common range predicate creates a maintenance risk if one adapter changes independently. The shared constant already reduces that risk. This is a low-severity maintainability finding, not a demonstrated authorization bypass or current behavioral inconsistency. Keep transport-specific parsing and error messages in each adapter and consider sharing the range predicate. Confirmed by code inspection; no divergent behavior was demonstrated. |
+| ID | Finding | Source | Proposed severity | Verdict | Evidence and recommendation |
+|---|---|---|---|---|---|
+| R1 | Login processing consistency | B1 | Medium | Confirmed | Earlier local review recorded inconsistent processing of rejected sign-in requests. Review the authentication implementation for consistent handling. No production impact established. |
+| R2 | Registration around event start | B2 | Low | Confirmed | Local review recorded a registration completing after the event began; the request began before the event. Clarify the intended time boundary in AC-9 and ensure consistent enforcement. |
+| R3 | Concurrent organiser departures | B3 | Low | Unsure | Earlier review summary reported reproduction, but the original supporting evidence is not retained in the material used for this draft. Review the club membership invariant before final acceptance. |
+| R4 | Past event editing | B4 | Low | Unsure | Partial reproduction reported. The intended editing policy and complete evidence need clarification. |
+| R5 | Input type validation | B5 | Medium | Unsure | Partial reproduction reported; exact evidence is not retained here. Review input contracts and validation consistency. |
+| R6 | HTTP middleware ordering | B6 | Low | Unsure | Earlier summary reported an observation, but original evidence is not retained here. Review middleware responsibilities and ordering. |
+| R7 | Skip-to-content accessibility | B7 | Medium | Unsure | Earlier summary reported reproduction; the original keyboard observation is not available in this draft. Verify that the skip link moves focus to the main content. |
+| R8 | Responsive UI text overflow | B8 | Medium | Confirmed | Chrome DevTools on the local Events screen: viewport/content widths 380/980 px, 768/1127 px, and 1280/1280 px. Long text visibly exceeds the available space at narrower widths. This conflicts with the responsive checklist in `docs/UI.md`. Use appropriate word wrapping and card width constraints, and add responsive regression checks. |
+| R9 | Malformed cookie handling | B9 | Low | Unsure | Earlier summary reported reproduction, but the original response and supporting evidence are not retained here. Review graceful handling of invalid session input. |
+| R10 | Atomic sign-up | B10 | Low | Confirmed | A controlled local failure during session creation left an account recorded even though sign-up reported failure. A retry reported the account already existed. Consider transactional account/session creation or a clear recovery flow. Successful recovery by normal sign-in was not independently verified. |
+
+## Independent verification
+
+| Area | Evidence | Result |
+|---|---|---|
+| Authorization | Local functional check: ordinary member could not edit or delete an organiser's event; the event and title remained unchanged; organiser edit succeeded. Existing AC-11 tests also passed. | Pass for tested scenarios |
+| Architecture | Route imports delegate to services; MCP project handlers import services; source search found no SQL statements in routes, services or MCP. `SPEC.md` acknowledges HTTP cookie configuration inside the authentication service. | Pass with documented caveat |
+| MCP | `npm run mcp:check`: 12/12; `test/mcp.test.js`: 7/7, including shared service rules, protocol and error handling. | Pass |
+| Model fallback | `test/suggest.test.js`: 16/16, including missing key, timeout, provider errors, invalid output and deterministic fallback. Browser showed a labelled basic suggestion; applying it populated the title and the user could edit it. | Pass for tested cases |
+| Model data boundary | `src/services/suggest.js`, `src/model/gemini.js`, `src/data/modelCalls.js`: the provider request contains instructions and the event description; the call record contains user ID, source, reason, input length and duration, not the description or generated answer. Free text can nevertheless contain personal information. | Static review; live provider not verified |
+| Responsive UI | Events screen at three widths; see R8. | Fail |
+| Contrast | `node scripts/contrast.mjs`: 24/24 token combinations passed; minimum 5.18:1 in light mode, 5.75:1 in dark mode; threshold 4.5:1. | Pass for checked pairs |
+| AI suggestion UI | Labelled fallback, apply action, editable title and visible tech tag confirmed. Workshop tag selection was not separately visible in the final screenshot; event creation was not performed in this check. | Pass for tested interaction |
+| Dependencies | `npm ci`: 83 packages added, 84 audited, zero known vulnerabilities reported. | Pass for this audit |
+| Git history | 12 commits, sequential development history, final clean working tree. | Pass for history organization only |
+
+## Tests and coverage
+
+The initial host test run was blocked by missing Express and PGlite dependencies. After `npm ci`, `npm test` passed 73/73 tests with zero failures, cancellations or skips (20.69 seconds). Expected simulated error logs were not test failures. Test groups: HTTP API 17, MCP 7, OAuth 10, business rules 23, model feature 16.
+
+| Coverage | Lines | Branches | Functions |
+|---|---:|---:|---:|
+| Services | 100% | 98.32% | 100% |
+| Backend scope | 95.71% | 96.11% | 96.25% |
+
+Both configured coverage gates passed. Backend coverage excludes frontend code. High coverage does not establish exhaustive behavioral correctness. `db.js` and `providers/google.js` have lower line coverage (67.09% and 59.52%).
+
+## Deployment readiness and limitations
+
+`README.md`, `SPEC.md`, `READINESS.md` and `docs/UI.md` were inspected. The readiness report dated 12 December documents pending production deployment, unverified live Google and Gemini integration, and other known limitations. These are author-documented gaps, not newly discovered findings. Local HTTP availability was confirmed; production availability was not. Real provider behavior, a complete historical secret scan, all screens and all input combinations were not independently verified. No claim of complete security assurance is made.
 
 ## Precision per pass
 
-- **Pass A — Gemini CLI (`gemini-3.5-flash-lite`):** skeptical security review, read-only, asking for evidence versus suspicion and rechecking findings with file locations and verification steps. Prompt description rather than a verbatim transcript. A1 → R1; A2 → R2; A3 → R3; A4 → R4. Confirmed: 3; false positive: 1; unsure: 0. Precision = 3 / (3 + 1) = **0.75 (75%)**.
-- **Pass B — GitHub Copilot Chat (Fusion Standard):** independent read-only security and architecture review of the target, covering HTTP routes and MCP tools, authorization and service boundaries. Prompt description rather than a verbatim transcript. B1 → R2; B2 → R5. Confirmed: 2; false positive: 0; unsure: 0. Precision = 2 / (2 + 0) = **1.00 (100%)**.
-- Overlap: A2 and B1 both report browser session persistence; A2 also raises token persistence, which is related to B2. R5 is the distinct lack of a token revocation operation. Original finding counts, not unique issue counts, determine each pass's precision. Six agent findings map to five unique agent-derived rows (R1–R5); four are confirmed and one is a false positive. R6 is separately verified and excluded from both pass denominators. Across the six unique rows in this report, five are confirmed and one is a false positive. These small samples do not establish which tool is better overall. The final Copilot report did not run shell commands or tests and could not independently verify the Git snapshot; the terminal confirmed the commit.
+- Pass A — Gemini: zero reported findings. Precision is undefined (N/A), not 0% or 100%.
+- Pass B — Copilot: ten reported findings. Earlier review summary classified eight as fully reproduced and two as partially reproduced. In this conservative draft, four have sufficiently retained evidence to record as confirmed and six remain unsure pending the original supporting material. Confirmed share is 4/10 (40%); there are no established false positives. Precision among decided findings is 4/4 (100%), excluding six unsure findings; this is not precision over all ten. The eventual all-findings confirmed share lies between 40% and 100% depending on unresolved verdicts. Do not interpret these small samples as a general ranking of agents.
 
-## Confirmed issues no agent found
+## What no agent found
 
-None newly confirmed as independent discoveries. R6 was not reported by either of these two agent passes, but the peer had already mentioned it; it was verified against the source rather than discovered independently. The checks below do not claim new defects where the evidence does not establish one.
-
-## Manual checks and boundary review
-
-| Area | Check and evidence | Result |
-|---|---|---|
-| Authorization | On the isolated copy, a second test user attempted `PUT /api/clubs/:id` for a club owned by the first user; HTTP 403. An unauthenticated `GET /api/me` returned 401. | No bypass found in these checks. |
-| MCP server | `grep -rnE 'SELECT\|INSERT\|UPDATE\|DELETE' mcp-server/` produced no matches. `src/mcp/tools.js:22-64` delegates the five project tools to authenticated service calls. The identity comes from the token, not a caller-supplied user ID. The two lecture tools are separate. | No direct SQL or ownership bypass found in the inspected project tool handlers. Token revocation is R5; no independent runtime MCP test was completed. |
-| Model feature / AI fallback | With no application Gemini key, open Host, create a test club, add a meeting and request suggested questions using synthetic notes. The UI showed `Suggestions are unavailable. Write the questions yourself.` Notes were retained; questions could be entered manually and saving displayed `Meeting scheduled.` | Pass for no-key fallback and manual save. |
-| Model boundary and output | `src/services/discussionAssistant.js:15-26,29-35,39-65` checks host permission, bounds notes, sends notes and the fixed tag list, validates three non-empty questions of at most 200 characters and up to two allowed tags, and returns a draft rather than saving automatically. `src/infra/geminiClient.js:6-16,21-47` constructs the provider request. | No automatic inclusion of unrelated user records found in the inspected path. Real provider output was not tested; notes could contain information entered by the host. |
-| Model logs | `docker logs peer-app --tail 30` showed `discussion assistant: outcome=no-key` twice. The displayed logs did not contain the synthetic notes or secrets. | Pass for observed no-key calls, not proof for all possible logging paths. |
-| UI / responsive layout | Manually viewed sign-in and create-club pages at a 380 px viewport. No visible overlap or layout break in the captured views. | Pass for these two screens and this width only. |
-| UI / accessibility | Navigated form controls with Tab and Shift+Tab; a screenshot shows a clearly visible focus ring around Author. | Pass for the tested controls; not a full keyboard-only flow or screen-reader audit. |
-| UI / readable error | Submitted an incorrect password; the interface displayed a readable error, with HTTP 401 in the console as expected. | Pass; no raw JSON shown in the tested UI state. |
-| Error handling | Local `GET /no-such-page` returned 404 with the default short HTML message. Malformed JSON sent to `POST /api/clubs` returned 400 with `The request body is not valid JSON.` No stack trace observed. See `src/routes/http.js:39-51`. | No sensitive error disclosure observed in these requests. |
-| Session / CSRF | Inspected application cookie settings: HttpOnly, SameSite=Lax, Secure in production. | Static check; not a full CSRF audit or independently recorded browser-cookie inspection. |
-| Dependencies | `npm audit` on 2026-12-13 returned `found 0 vulnerabilities`. | No known vulnerable dependencies reported by npm at the time. This does not establish that all dependencies are needed or risk-free. |
-| Git history / secrets | Examined available excerpts of the password diffs and commit lists from `git --no-pager log -S "password" --oneline` and `git --no-pager log -S "API_KEY" --oneline`. A pattern search with `git --no-pager log --all --oneline --name-only -G 'AIza[0-9A-Za-z_-]{35}\|-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'` returned no output (the actual shell command uses an unescaped alternation bar). | No real secret identified in inspected material. The full diff review was interrupted by workspace/pager problems; this is a limited scan, not a complete history clearance. |
-
-### Layering and architectural boundary
-
-The inspected join-club request follows the documented flow: browser API call in `public/js/shared.js` → HTTP session guard and club route → `src/services/memberships.js:9-16` → transaction and repository. Project MCP handlers use the same service functions. No confirmed service bypass was found in that flow. R1 concerns infrastructure state and R3 concerns the liveness/readiness boundary; neither alone demonstrates a misplaced business rule between application layers.
-
-R6 records the reviewer’s final verdict: confirmed, low. The HTTP and MCP adapters duplicate the shared integer/range predicate, although they correctly handle their different input types and use the same `MAX_ID` constant. This is a boundary maintainability concern, not proof of inconsistent behavior. The issue was previously reported by the peer and is not included in agent precision or claimed as an independent discovery.
-
-### Limits and review process
-
-- No exhaustive review of every write route, input-to-HTML path, dependency necessity, or whole Git history is claimed. No full peer test suite, load test, live provider call, database-outage test or full MCP runtime verification is claimed.
-- A temporary personal Gemini API key was used for the reviewer CLI in the peer Codespace after authentication failures, contrary to the course's no-personal-keys instruction. The application itself still ran without a model key. Key revocation has not been verified. This process deviation must be disclosed to the lecturer and the temporary credential revoked before deleting the workspace. No key value is included here.
-- The first Gemini authentication attempts and a quota interruption, and unsuccessful preliminary Copilot sessions, were not counted as completed independent passes. They still belong in the exercise usage and agent logs. Copilot credit count and complete exported pass files are not verified; available transcripts and statistics should be retained separately.
+No agent-independent new defect is established by the retained evidence. The reviewer noted a possible privacy documentation improvement: descriptions are free text, so users may enter personal information even though unrelated account records are not automatically included in the model request. The author already documents the cookie configuration layering exception. Neither observation is counted as a new confirmed defect or in agent precision.
 
 ## Replies to the review of my project
 
-Waiting for my peer's review of my project (`IceCrqme/webdev-273223019`). No fixes, disputes or RED/GREEN CI evidence are claimed in this section yet.
+Pending receipt and processing of the peer review of `webdev-273223019`. No fixes, disputes, test-first commits or RED/GREEN CI results are claimed yet. This section must be updated with actual evidence before final Exercise 5 submission.
+
+## Conclusion
+
+Campus Events has a clear layered design and a strong automated test suite. The local review confirmed responsive layout issues and several behavioral concerns; some earlier agent findings still need their original evidence attached before a final verdict. Prioritize clear behavior, regression tests and the outstanding deployment checks. This report is a working peer-review draft, not a claim that Exercise 5 is complete.
