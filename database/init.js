@@ -38,13 +38,21 @@ db.exec(`
   );
 `);
 
+// Generate future dates for demonstration events.
+function futureDate(days) {
+  return new Date(Date.now() + days * 86400000)
+    .toISOString()
+    .slice(0, 19)
+    .replace('T', ' ');
+}
+
 // Seed some dummy events if table is empty
 const eventCount = db.prepare('SELECT COUNT(*) as count FROM events').get().count;
 if (eventCount === 0) {
   const insertEvent = db.prepare('INSERT INTO events (title, description, date, location, capacity) VALUES (?, ?, ?, ?, ?)');
-  insertEvent.run('Welcome Party', 'Come and meet your fellow club members!', '2026-12-01 18:00:00', 'Student Center', 100);
-  insertEvent.run('Coding Workshop', 'Learn the basics of Node.js and Express.', '2026-12-05 14:00:00', 'Lab 101', 30);
-  insertEvent.run('Hackathon 2026', 'A weekend of building and learning.', '2026-12-12 09:00:00', 'Main Hall', 50);
+  insertEvent.run('Welcome Party', 'Come and meet your fellow club members!', futureDate(7), 'Student Center', 100);
+  insertEvent.run('Coding Workshop', 'Learn the basics of Node.js and Express.', futureDate(14), 'Lab 101', 30);
+  insertEvent.run('Club Hackathon', 'A weekend of building and learning.', futureDate(21), 'Main Hall', 50);
   console.log('Database seeded with dummy events.');
 } else {
   console.log('Database already contains events.');

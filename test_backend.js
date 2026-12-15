@@ -24,17 +24,21 @@ const server = app.listen(PORT, () => {
             console.log('SUCCESS: available_places field present.');
           } else {
             console.log('FAILURE: available_places field missing.');
+            process.exitCode = 1;
           }
         } else {
           console.log('FAILURE: No events returned or incorrect format.');
+          process.exitCode = 1;
         }
       } catch (e) {
         console.error('FAILURE: Could not parse response:', e.message);
+        process.exitCode = 1;
       }
       server.close();
     });
   }).on('error', (err) => {
     console.error('FAILURE: Request error:', err.message);
+    process.exitCode = 1;
     server.close();
   });
 });
