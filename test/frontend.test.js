@@ -787,6 +787,60 @@ describe('AC-5, AC-8: Organizer dashboard frontend', () => {
     assert.strictEqual(generateDescription.disabled, false);
   });
 
+  it('AC-9, R3: ignores a delayed AI suggestion after cancelling an edit', async () => {
+    let resolveSuggestion;
+    const pending = new Promise(resolve => {
+      resolveSuggestion = resolve;
+    });
+
+    const standardResponses = authResponses([event]);
+
+    const {
+      api, list, fields, generateDescription, cancelEdit
+    } = await loadOrganizerFrontend(async (url, options) => {
+      if (url === '/api/organizer/event-description') {
+        return pending;
+      }
+
+      return standardResponses(url, options);
+    });
+
+    await api.initialize();
+
+    const actions = list.children[0].children.find(
+      node => node.className === 'organizer-event-actions'
+    );
+
+    const editButton = actions.children.find(
+      node => node.textContent === 'Edit'
+    );
+
+    await editButton.listeners.click();
+
+    assert.strictEqual(fields.title.value, event.title);
+
+    const generation = generateDescription.listeners.click();
+
+    await cancelEdit.listeners.click();
+
+    fields.title.value = 'New workshop draft';
+    fields.description.value = 'My new manual description.';
+
+    resolveSuggestion(jsonResponse(200, {
+      description: 'Suggestion for the previous event.',
+      fallback: false,
+    }));
+
+    await generation;
+
+    assert.strictEqual(
+      fields.description.value,
+      'My new manual description.'
+    );
+
+    assert.strictEqual(generateDescription.disabled, false);
+  });
+
   it('AC-10: keeps manual description entry available when generation uses a fallback', async () => {
     const { api, fields, generateDescription, status } = await loadOrganizerFrontend(async (url, options) => {
       if (url === '/api/auth/me') return jsonResponse(200, { id: 8, role: 'organizer' });
