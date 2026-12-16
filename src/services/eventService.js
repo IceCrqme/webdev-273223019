@@ -76,7 +76,7 @@ async function getUpcomingEvents() {
       (e.capacity - COUNT(r.id)) as available_places
     FROM events e
     LEFT JOIN registrations r ON e.id = r.event_id
-    WHERE e.date >= CURRENT_TIMESTAMP
+    WHERE julianday(e.date) >= julianday('now')
     GROUP BY e.id
     ORDER BY e.date ASC
   `;
