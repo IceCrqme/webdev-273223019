@@ -200,3 +200,37 @@ provide an independent per-caller authentication mechanism.
   coverage failure is historical; these final checks ran locally on uncommitted changes,
   so no CI result for this revision is claimed. Database persistence across restarts, live
   OAuth, and paid-model calls are not claimed.
+
+## Exercise 5 verification — 2026-12-16
+
+The incoming peer review was processed and the results are
+documented in REVIEW.md.
+
+| Verification | Result |
+| --- | --- |
+| Mocha tests | 163/163 passed |
+| Legacy backend checks | Passed |
+| Exercise 5 structural checks | 16/16 passed |
+| Acceptance criteria references | 26/26 filled |
+| Test-first functional fixes | 3 completed |
+| GitHub Actions run #35 | All four jobs passed |
+
+### Test-first evidence
+
+| Finding | Test commit | Fix commit | RED CI | GREEN CI |
+| --- | --- | --- | --- | --- |
+| R1 | 4a6bf87 | 49dd6bb | #30 | #31 |
+| R2 | 905e363 | f01fa68 | #32 | #33 |
+| R3 | 9ac4fae | 0f89236 | #34 | #35 |
+
+The existing coverage gates passed in CI.
+No acceptance criteria, existing tests or coverage thresholds
+were removed or reduced.
+
+Additional limitations: timezone ordering in the organizer and
+registration lists has not been separately regression-tested.
+Other delayed AI error scenarios have not been exhaustively tested.
+
+Previously documented production limitations remain applicable.
+The latest functional fixes have not yet been independently
+verified on the deployed application.

@@ -210,3 +210,25 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Coverage: Project statements and lines 93.18%, branches 90.66%, functions 98.24%. All service-layer metrics remain at 100%. Both coverage gates passed with exit code 0.
 - Limitation: The legacy test failure exit paths were inspected but not independently exercised.
 - Changed: database/init.js and test_backend.js.
+
+## 2026-12-16 · Exercise 5 incoming review and test-first fixes
+
+- Reviewer: Aleksandar Dimitrov Moev (273223004).
+- Incoming review: Five findings, including three functional defects, one false positive and one documentation issue.
+- R1: Corrected upcoming event date filtering.
+  Test commit 4a6bf87, fix commit 49dd6bb.
+  CI RED #30, GREEN #31.
+- R2: Corrected chronological event sorting.
+  Test commit 905e363, fix commit f01fa68.
+  CI RED #32, GREEN #33.
+- R3: Added draft version tracking to ignore stale AI suggestions.
+  Test commit 9ac4fae, fix commit 0f89236.
+  CI RED #34, GREEN #35.
+- R4: Documented the false-positive verdict using existing test evidence.
+- R5: Completed nine missing traceability references in SPEC.md.
+- Verification: All 163 Mocha tests and legacy backend checks passed.
+- CI: Run #35 passed test, coverage, mcp and spec jobs.
+- Exercise 5: All 16 structural checks passed.
+- Documentation: Updated the Replies section of REVIEW.md.
+- Limitations: Additional asynchronous AI error scenarios and timezone ordering in the other two event lists were not independently tested.
+- Usage: Exact AI token counts and costs for this session are unavailable.

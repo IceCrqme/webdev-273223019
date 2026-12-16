@@ -106,14 +106,14 @@ All MCP tools use the same service functions as the HTTP API, including authenti
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-1 |  |
+| AC-1 | test_backend.js; successful Codespaces startup (see AGENT_LOG.md) |
 | AC-2 | test/frontend.test.js |
 | AC-3 | test/googleOAuth.test.js; test/frontend.test.js |
-| AC-4 | test/frontend.test.js |
-| AC-5 |  |
+| AC-4 | test/frontend.test.js; test/eventManagement.test.js |
+| AC-5 | test/eventManagement.test.js; test/frontend.test.js |
 | AC-6 | test/eventRegistration.test.js; test/frontend.test.js |
 | AC-7 | test/eventRegistration.test.js |
-| AC-8 |  |
+| AC-8 | test/eventManagement.test.js; test/sessionAuthorization.test.js; test/frontend.test.js |
 | AC-9 | test/eventDescriptionService.test.js; test/eventManagement.test.js; test/frontend.test.js |
 | AC-10 | test/eventDescriptionService.test.js; test/eventManagement.test.js; test/frontend.test.js |
 | AC-11 | test/projectMcpTools.test.js |
@@ -125,12 +125,12 @@ All MCP tools use the same service functions as the HTTP API, including authenti
 | AC-17 | test/frontend.test.js |
 | AC-18 | test/frontend.test.js; test_backend.js |
 | AC-19 | test/auth.test.js; test/eventRegistration.test.js; test/frontend.test.js |
-| AC-20 |  |
-| AC-21 |  |
-| AC-22 |  |
-| AC-23 |  |
-| AC-24 |  |
-| AC-25 |  |
+| AC-20 | test/eventRegistration.test.js |
+| AC-21 | test/eventRegistration.test.js |
+| AC-22 | test/eventRegistration.test.js |
+| AC-23 | test/eventRegistration.test.js |
+| AC-24 | test/eventRegistration.test.js |
+| AC-25 | test/eventRegistration.test.js |
 | AC-26 | test/frontend.test.js |
 
 ## Exercise 4 deployment/readiness status

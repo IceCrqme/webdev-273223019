@@ -25,11 +25,11 @@ Before the defence, I will open these files and identify the exact functions use
 
 ## How I know it works
 
-- The recorded December 3 test run passed 159 tests plus the legacy backend checks. The browser audit exercised loading, empty, error and success states, keyboard navigation, focus visibility, responsive layout and model suggestion behavior using synthetic data and mocked model responses.
+- The December 16 test run passed all 163 Mocha tests plus the legacy backend checks. The browser audit exercised loading, empty, error and success states, keyboard navigation, focus visibility, responsive layout and model suggestion behavior using synthetic data and mocked model responses.
 - AC-7 and AC-20 through AC-25 describe registration behavior, including capacity, duplicates, cancellation and error responses. AC-9 and AC-10 cover editable AI descriptions and manual fallback. AC-11 covers MCP tools and shared rules. The recorded OAuth suite passed 14 mocked cases; these are not live Google verification.
 - Recorded project coverage: 93.18% statements/lines, 90.66% branches and 98.24% functions. Service coverage reached 100% in all four metrics. Coverage measures executed code, not whether every possible behavior has been tested.
 - Exercise 4 passed 34/34 structural checks, including live health and homepage checks. The readiness report records successful database-backed event reads and matching deployed frontend assets. It does not establish persistence across container replacements.
-- Exercise 5 currently passes 14/16 structural checks. Peer feedback on my own project is pending, so the review replies and genuine test-first fix history are not complete. A final test and CI run will be needed after the peer-review changes.
+- Exercise 5 passes all 16 structural checks. Five incoming peer-review findings were addressed: three functional fixes, one documented false positive and one documentation correction. All three functional fixes have separate test-first commits and RED/GREEN CI evidence. GitHub Actions run #35 passed all four jobs.
 
 ## What is wrong with it
 
@@ -38,7 +38,7 @@ Before the defence, I will open these files and identify the exact functions use
 3. Medium: Organizer provisioning and recovery procedures have not been verified for production.
 4. Live Google OAuth has not been independently demonstrated; the documented OAuth tests use mocked responses.
 5. The MCP registration identity is trusted at the process boundary, not independently authenticated per caller. The configuration must remain limited to trusted clients.
-6. The specification contains older progress statements and incomplete traceability table cells. These should be reconciled with the actual tests and newer readiness evidence before submission.
+6. All 26 traceability references are now filled. Additional timezone ordering scenarios and asynchronous AI error cases have not been independently tested.
 
 ## The thing in this repository I did not write and cannot explain
 
