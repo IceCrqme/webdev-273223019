@@ -173,6 +173,28 @@ describe('organizer event management API', () => {
     );
   });
 
+  it('AC-4, R2: sorts upcoming events chronologically across time zones', async () => {
+    const day = new Date(Date.now() + 7 * 86400000)
+      .toISOString().slice(0, 10);
+
+    await eventService.createEvent(organizer.id, eventFields({
+      title: 'Later workshop',
+      date: day + 'T10:00:00Z',
+    }));
+
+    await eventService.createEvent(organizer.id, eventFields({
+      title: 'Earlier workshop',
+      date: day + 'T11:00:00+02:00',
+    }));
+
+    const events = await eventService.getUpcomingEvents();
+
+    assert.deepStrictEqual(
+      events.map(event => event.title),
+      ['Earlier workshop', 'Later workshop']
+    );
+  });
+
   async function getCsrfToken(user) {
     const response = await user.agent.get('/api/organizer/csrf-token');
     assert.strictEqual(response.status, 200);
