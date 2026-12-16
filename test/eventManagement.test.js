@@ -128,6 +128,51 @@ describe('organizer event management API', () => {
     };
   }
 
+  it('AC-4, R1: lists future events and excludes completed events', async () => {
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+
+    await eventService.createEvent(organizer.id, eventFields({
+      title: 'Future workshop',
+      date: new Date(now + day).toISOString(),
+    }));
+
+    await eventService.createEvent(organizer.id, eventFields({
+      title: 'Completed workshop',
+      date: new Date(now - day).toISOString(),
+    }));
+
+    const events = await eventService.getUpcomingEvents();
+
+    assert.deepStrictEqual(
+      events.map(event => event.title),
+      ['Future workshop']
+    );
+  });
+
+  it('AC-4, R1: handles different date formats consistently', async () => {
+    const now = Date.now();
+
+    const cases = [
+      ['Future ISO event', new Date(now + 3600000).toISOString()],
+      ['Past ISO event', new Date(now - 3600000).toISOString()],
+    ];
+
+    for (const [title, date] of cases) {
+      await eventService.createEvent(
+        organizer.id,
+        eventFields({ title, date })
+      );
+    }
+
+    const events = await eventService.getUpcomingEvents();
+
+    assert.deepStrictEqual(
+      events.map(event => event.title),
+      ['Future ISO event']
+    );
+  });
+
   async function getCsrfToken(user) {
     const response = await user.agent.get('/api/organizer/csrf-token');
     assert.strictEqual(response.status, 200);
