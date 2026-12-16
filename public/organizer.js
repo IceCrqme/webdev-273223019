@@ -18,6 +18,7 @@
   let csrfToken;
   let currentUserId;
   let editingEventId;
+  let draftVersion = 0;
   let initialization;
 
   function setStatus(message, state) {
@@ -183,6 +184,7 @@
   }
 
   function clearForm() {
+    draftVersion += 1;
     for (const getField of Object.values(fields)) {
       const field = getField();
       if (field) field.value = '';
@@ -197,6 +199,7 @@
   }
 
   function beginEdit(event) {
+    draftVersion += 1;
     editingEventId = event.id;
     fields.title().value = event.title || '';
     fields.description().value = event.description || '';
@@ -295,6 +298,7 @@
   }
 
   async function generateDescription() {
+    const requestVersion = draftVersion;
     const title = fields.title()?.value.trim();
     const keywords = (fields.keywords()?.value || '')
       .split(',')
@@ -332,6 +336,7 @@
       }
 
       const suggestion = await response.json();
+      if (requestVersion !== draftVersion) return;
       if (
         typeof suggestion.description !== 'string'
         || !suggestion.description.trim()
