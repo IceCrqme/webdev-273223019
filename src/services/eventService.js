@@ -78,7 +78,7 @@ async function getUpcomingEvents() {
     LEFT JOIN registrations r ON e.id = r.event_id
     WHERE julianday(e.date) >= julianday('now')
     GROUP BY e.id
-    ORDER BY e.date ASC
+    ORDER BY julianday(e.date) ASC
   `;
   
   return db.prepare(query).all();
@@ -124,7 +124,7 @@ async function getOrganizerEvents(organizerId) {
     FROM events e
     LEFT JOIN registrations r ON e.id = r.event_id
     GROUP BY e.id
-    ORDER BY e.date ASC
+    ORDER BY julianday(e.date) ASC
   `).all();
 }
 
@@ -300,7 +300,7 @@ async function getUserRegistrations(userId) {
     FROM registrations r
     JOIN events e ON e.id = r.event_id
     WHERE r.user_id = ?
-    ORDER BY e.date ASC
+    ORDER BY julianday(e.date) ASC
   `).all(userId);
 }
 
