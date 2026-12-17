@@ -290,3 +290,14 @@ describe the previous implementation.
 A complete end-to-end MCP registration using a real
 authenticated session remains to be verified.
 Earlier MCP identity descriptions document the previous implementation.
+
+### Manual demonstration verification — 2026-12-18
+
+- Isolated demonstration database initialized successfully.
+- Three upcoming events displayed correctly.
+- Student registration and login verified.
+- Event registration and My Events verified.
+- Cancellation restores available capacity.
+- Real Google OAuth login verified on localhost:3002.
+- GitHub CI #41: all four jobs passed.
+- Northflank deployment 53885bf: running.
