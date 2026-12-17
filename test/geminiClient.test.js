@@ -45,7 +45,7 @@ describe('Gemini client', () => {
       signal: new AbortController().signal,
     });
 
-    assert.match(requestUrl, /gemini-2\.0-flash:generateContent$/);
+    assert.match(requestUrl, /gemini-3\.5-flash-lite:generateContent$/);
     assert.strictEqual(requestOptions.method, 'POST');
     assert.strictEqual(requestOptions.headers['x-goog-api-key'], 'test-key');
     assert.strictEqual(requestOptions.signal.aborted, false);

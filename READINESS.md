@@ -234,3 +234,24 @@ Other delayed AI error scenarios have not been exhaustively tested.
 Previously documented production limitations remain applicable.
 The latest functional fixes have not yet been independently
 verified on the deployed application.
+
+## 2026-12-17 — Live Gemini verification
+
+The original gemini-2.0-flash model was replaced by
+gemini-3.5-flash-lite.
+
+Live provider verification from Northflank:
+- Model discovery: HTTP 200.
+- Real text generation: HTTP 200.
+- Confirmed model version: gemini-3.5-flash-lite.
+- Input tokens: 10.
+- Output tokens: 99.
+- Total tokens: 109.
+- API key stored in Northflank environment variables.
+
+This verifies direct provider connectivity and generation.
+End-to-end generation through the deployed application
+still requires verification.
+
+Earlier model references and pricing observations above
+describe the previous implementation.
