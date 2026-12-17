@@ -59,4 +59,9 @@ if (eventCount === 0) {
 }
 
 db.close();
+
+require('./migrations/001_registrations_migration')(dbPath);
+require('./migrations/002_event_organizer_id_migration')(dbPath);
+
+console.log('Database migrations applied.');
 console.log('Database initialized.');

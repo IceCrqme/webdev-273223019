@@ -161,3 +161,34 @@ AC-9 and AC-10 are implemented on the Organizer Dashboard. Organizers request su
 The second Gemini CLI session also ended because the model's daily quota was exhausted. The existing Exercise 1 MCP server was not modified.
 
 Next steps: implement the remaining protected account features and verify all acceptance criteria.
+
+## Current implementation — December 18, 2026
+
+### Model feature and data privacy
+
+- Provider: Google Gemini API, gemini-3.5-flash-lite.
+- Purpose: generate editable event description suggestions.
+- Only the event title and keywords are sent to the model provider.
+- Passwords, session tokens and account details are not included
+  in model requests.
+- Provider timeout: 15000 milliseconds.
+- Missing credentials, provider failures and invalid model output
+  trigger a deterministic fallback.
+- The organizer reviews the description before saving the event.
+
+### MCP authentication
+
+- The MCP server uses MCP_SESSION_TOKEN instead of MCP_USER_ID.
+- Session identity is resolved through SQLiteSessionStore.
+- Event registration requires an authenticated student.
+- Public event queries use the existing event service.
+- Authenticated MCP end-to-end verification remains outstanding.
+
+### Manual verification
+
+- Student registration, login, event registration and cancellation: PASS.
+- Google OAuth on localhost: PASS.
+- Organizer login, event creation and editing: PASS.
+- Real Gemini generation through the Organizer Dashboard: PASS.
+- Editable fallback with Gemini API key disabled: PASS.
+- Public Google OAuth remains a deployment limitation.

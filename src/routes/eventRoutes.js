@@ -29,6 +29,26 @@ function isValidId(idStr) {
   return Number.isSafeInteger(n) && n > 0 && String(n) === idStr;
 }
 
+router.get('/events/:eventId', async (req, res) => {
+  if (!isValidId(req.params.eventId)) {
+    return res.status(400).json({ error: 'Invalid event ID' });
+  }
+
+  try {
+    const event = await eventService.getEventDetails(
+      Number(req.params.eventId)
+    );
+    res.json(event);
+  } catch (error) {
+    if (error.message === 'EVENT_NOT_FOUND') {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+
+    console.error('Error fetching event:', error);
+    res.status(500).json({ error: 'Failed to fetch event' });
+  }
+});
+
 function handleOrganizerError(res, error, action) {
   if (error.message === 'INVALID_INPUT') {
     return res.status(400).json({ error: 'Invalid input' });

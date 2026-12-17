@@ -301,3 +301,28 @@ Earlier MCP identity descriptions document the previous implementation.
 - Real Google OAuth login verified on localhost:3002.
 - GitHub CI #41: all four jobs passed.
 - Northflank deployment 53885bf: running.
+
+### Additional manual verification — 2026-12-18
+
+- Local demo organizer account created successfully.
+- Organizer authentication and dashboard access: PASS.
+- Real Gemini description generation through the UI: PASS.
+- Event creation and editing through the dashboard: PASS.
+- Event capacity updated from 25 to 30: PASS.
+- AI fallback with API key disabled: PASS.
+- Manual description entry remains available.
+- Added GET /api/events/:eventId using the same service
+  function as the MCP event details tool.
+- Isolated REST endpoint integration test: PASS.
+
+### Final regression verification — 2026-12-18
+
+- Automated tests: 172 passed.
+- Statements and lines: 93.02%.
+- Branches: 90.59%.
+- Functions: 98.24%.
+- Service layer coverage: 100%.
+- Coverage exit code: 0.
+- Numbered migrations applied successfully on fresh
+  and previously initialized databases.
+- Repeat Google OAuth login and event registration: PASS.

@@ -23,6 +23,7 @@ COPY --chown=node:node package.json ./
 COPY --chown=node:node src ./src
 COPY --chown=node:node public ./public
 COPY --chown=node:node database/init.js ./database/init.js
+COPY --chown=node:node database/migrations ./database/migrations
 
 VOLUME ["/data"]
 EXPOSE 3000
