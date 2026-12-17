@@ -94,4 +94,82 @@ describe('SQLite-backed production session store', () => {
       undefined
     );
   });
+
+  it('AC-11: MCP identity rejects a missing session in the real SQLite store', async () => {
+    const { createSessionIdentity } =
+      require('../mcp-server/sessionIdentity');
+
+    const resolveUser = createSessionIdentity({
+      store,
+      sessionToken: 'nonexistent-test-session',
+      authService: {
+        getUserById: async () => {
+          assert.fail('User lookup must not run without a valid session');
+        }
+      }
+    });
+
+    assert.strictEqual(await resolveUser(), null);
+  });
+
+  it('AC-11: MCP identity rejects an expired session', async () => {
+    const { createSessionIdentity } =
+      require('../mcp-server/sessionIdentity');
+
+    const resolveUser = createSessionIdentity({
+      store,
+      sessionToken: 'expired-session',
+      authService: {
+        getUserById: async () => {
+          assert.fail('Expired sessions must not resolve a user');
+        }
+      }
+    });
+
+    assert.strictEqual(await resolveUser(), null);
+  });
+
+  it('AC-11: MCP identity rejects a destroyed session', async () => {
+    const { createSessionIdentity } =
+      require('../mcp-server/sessionIdentity');
+
+    const resolveUser = createSessionIdentity({
+      store,
+      sessionToken: 'session-one',
+      authService: {
+        getUserById: async () => {
+          assert.fail('Destroyed sessions must not resolve a user');
+        }
+      }
+    });
+
+    assert.strictEqual(await resolveUser(), null);
+  });
+
+  it('AC-11: MCP tools read real event data through the shared service', async () => {
+    const { createProjectTools } =
+      require('../mcp-server/projectTools');
+    const eventService = require('../src/services/eventService');
+
+    const tools = createProjectTools({
+      eventService,
+      resolveUser: async () => null
+    });
+
+    const list = await tools.call('list_events');
+    assert.notStrictEqual(list.isError, true);
+
+    const events = JSON.parse(list.content[0].text);
+    assert.ok(events.length >= 3);
+
+    const details = await tools.call('get_event_details', {
+      event_id: events[0].id
+    });
+
+    assert.notStrictEqual(details.isError, true);
+    assert.deepStrictEqual(
+      JSON.parse(details.content[0].text),
+      await eventService.getEventDetails(events[0].id)
+    );
+  });
 });
