@@ -60,7 +60,7 @@ const definitions = [
   },
 ];
 
-function createProjectTools({ eventService, authService, userId }) {
+function createProjectTools({ eventService, resolveUser }) {
   async function call(name, args = {}) {
     try {
       if (name === 'list_events') {
@@ -72,11 +72,11 @@ function createProjectTools({ eventService, authService, userId }) {
       }
 
       if (name === 'register_for_event') {
-        if (!Number.isSafeInteger(userId) || userId <= 0) {
-          return toolError('An authenticated user is required for registration.');
+        const user = await resolveUser();
+        if (!user || user.role !== 'student') {
+          return toolError('An authenticated student is required for registration.');
         }
-        await authService.getUserById(userId);
-        return textResult(await eventService.registerForEvent(userId, args.event_id));
+        return textResult(await eventService.registerForEvent(user.id, args.event_id));
       }
     } catch (error) {
       return toolError(errorMessage(error));

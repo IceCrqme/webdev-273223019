@@ -10,16 +10,18 @@ const lectures = JSON.parse(
   fs.readFileSync(__dirname + "/lectures.json", "utf8")
 );
 
-function getConfiguredUserId(value) {
-  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return null;
-  const userId = Number(value);
-  return Number.isSafeInteger(userId) ? userId : null;
-}
+const SQLiteSessionStore = require("../src/data/sqliteSessionStore");
+const { createSessionIdentity } = require("./sessionIdentity");
+
+const resolveUser = createSessionIdentity({
+  store: new SQLiteSessionStore(),
+  authService,
+  sessionToken: process.env.MCP_SESSION_TOKEN
+});
 
 const projectTools = createProjectTools({
   eventService,
-  authService,
-  userId: getConfiguredUserId(process.env.MCP_USER_ID)
+  resolveUser
 });
 
 const tools = [

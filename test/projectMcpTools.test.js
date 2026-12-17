@@ -14,8 +14,7 @@ describe('Exercise 3: project MCP tools (AC-11)', () => {
   it('AC-11: advertises the three project tools', () => {
     const tools = createProjectTools({
       eventService: {},
-      authService: {},
-      userId: 17,
+      resolveUser: async () => ({ id: 17, role: 'student' }),
     });
 
     assert.deepStrictEqual(
@@ -34,8 +33,7 @@ describe('Exercise 3: project MCP tools (AC-11)', () => {
           return events;
         },
       },
-      authService: {},
-      userId: null,
+      resolveUser: async () => null,
     });
 
     const result = await tools.call('list_events', {});
@@ -53,8 +51,7 @@ describe('Exercise 3: project MCP tools (AC-11)', () => {
           throw new Error('EVENT_NOT_FOUND');
         },
       },
-      authService: {},
-      userId: null,
+      resolveUser: async () => null,
     });
 
     const result = await tools.call('get_event_details', { event_id: 21 });
@@ -73,10 +70,7 @@ describe('Exercise 3: project MCP tools (AC-11)', () => {
           return { id: 81 };
         },
       },
-      authService: {
-        getUserById: async (userId) => ({ id: userId }),
-      },
-      userId: 17,
+      resolveUser: async () => ({ id: 17, role: 'student' }),
     });
 
     const result = await tools.call('register_for_event', {
@@ -99,10 +93,7 @@ describe('Exercise 3: project MCP tools (AC-11)', () => {
             throw new Error(serviceError);
           },
         },
-        authService: {
-          getUserById: async (userId) => ({ id: userId }),
-        },
-        userId: 17,
+        resolveUser: async () => ({ id: 17, role: 'student' }),
       });
 
       const result = await tools.call('register_for_event', { event_id: 6 });
@@ -120,18 +111,17 @@ describe('Exercise 3: project MCP tools (AC-11)', () => {
           return { id: 81 };
         },
       },
-      authService: {},
-      userId: null,
+      resolveUser: async () => null,
     });
 
     const result = await tools.call('register_for_event', { event_id: 6 });
 
     assert.strictEqual(calls, 0);
     assert.strictEqual(result.isError, true);
-    assert.match(result.content[0].text, /authenticated user/i);
+    assert.match(result.content[0].text, /authenticated student/i);
   });
 
-  it('AC-11: rejects a configured MCP user ID absent from SQLite', async () => {
+  it('AC-11: rejects legacy MCP user ID without an authenticated session', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'club-events-mcp-user-test-'));
     const dbPath = path.join(tmpDir, 'test.db');
     const db = new Database(dbPath);
@@ -214,7 +204,7 @@ describe('Exercise 3: project MCP tools (AC-11)', () => {
 
       const response = await responsePromise;
       assert.strictEqual(response.result.isError, true);
-      assert.match(response.result.content[0].text, /configured MCP user.*not found/i);
+      assert.match(response.result.content[0].text, /authenticated student/i);
     } finally {
       if (server.exitCode === null && server.signalCode === null) server.kill();
       await exitPromise;

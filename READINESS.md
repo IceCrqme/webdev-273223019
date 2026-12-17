@@ -274,3 +274,19 @@ describe the previous implementation.
 - Authenticated Google user displayed in the application.
 - Public Northflank OAuth remains unconfigured because
   its redirect domain was rejected by Google.
+
+### MCP session authentication — 2026-12-17
+
+- Replaced trusted process-level user IDs with MCP_SESSION_TOKEN.
+- Registration resolves the current user through SQLiteSessionStore.
+- Registration requires the student role.
+- Legacy MCP_USER_ID no longer grants registration access.
+- Session identity tests: 5/5 passed.
+- Project MCP tool tests: 7/7 passed.
+- SQLite session store tests: 3/3 passed.
+- MCP protocol checks: 12/12 passed.
+- Full automated test suite: 169 tests passed.
+
+A complete end-to-end MCP registration using a real
+authenticated session remains to be verified.
+Earlier MCP identity descriptions document the previous implementation.
