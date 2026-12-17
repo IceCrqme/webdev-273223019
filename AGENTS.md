@@ -4,11 +4,15 @@ Read this file at the start of every session. Keep it short and correct; update 
 
 ## Project
 <!-- One or two sentences: what the app does and for whom. Link SPEC.md. -->
+Club Events is a university event management application. Students browse events and manage registrations, while organizers manage events and request editable AI descriptions.
 See `SPEC.md` for goals, non-goals and acceptance criteria.
 
 ## Commands
 - Install: `npm install`
-- Run: `npm run mcp`
+- Run web application: `npm start`
+- Initialize database: `node database/init.js`
+- Run MCP server: `npm run mcp`
+- Run application tests: `npm test`
 - Test: `node mcp-server/check.mjs -- npm run --silent mcp`
 - Coverage: `npm run coverage` (80% project and 100% service-layer gates)
 - MCP server: `node mcp-server/server.js`
@@ -26,7 +30,11 @@ See `SPEC.md` for goals, non-goals and acceptance criteria.
 - Only organizers can manage events, and students can manage only their own registrations.
 
 ## Layers
-<!-- Fill in the file or folder for each layer. -->
+- Frontend: `public/`
+- HTTP routes: `src/routes/`
+- Business logic: `src/services/`
+- Database connection: `src/data/db.js`
+- MCP tools: `mcp-server/projectTools.js`
 Requests arrive two ways and both end in the same place:
 
 - HTTP route handler → service → data access → database
@@ -38,7 +46,8 @@ that talks to the database directly is a second, unguarded way into your data: n
 
 ## The model feature
 <!-- Provider, env var, and the call site. -->
-- The provider is named in exactly one file:
+- The Gemini provider client is implemented in `src/services/geminiClient.js`.
+- Model validation, timeout and fallback are implemented in `src/services/eventDescriptionService.js`.
 - The key comes from an environment variable and is never committed or logged.
 - Every call has a timeout and a deterministic fallback, so the app still works when the provider is down or rate-limited.
 - The model's output is re-checked against real data before anything is saved or shown.

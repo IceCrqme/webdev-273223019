@@ -106,7 +106,7 @@ All MCP tools use the same service functions as the HTTP API, including authenti
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-1 | test_backend.js; successful Codespaces startup (see AGENT_LOG.md) |
+| AC-1 | test/startup.test.js; test_backend.js; successful Codespaces startup (see AGENT_LOG.md) |
 | AC-2 | test/frontend.test.js |
 | AC-3 | test/googleOAuth.test.js; test/frontend.test.js |
 | AC-4 | test/frontend.test.js; test/eventManagement.test.js |
