@@ -1,7 +1,7 @@
 const geminiClient = require('./geminiClient');
 
 const MAX_DESCRIPTION_LENGTH = 2000;
-const DEFAULT_TIMEOUT_MS = 5000;
+const DEFAULT_TIMEOUT_MS = 15000;
 
 function validateInput(input) {
   if (!input || typeof input.title !== 'string' || !input.title.trim()) {

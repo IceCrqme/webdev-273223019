@@ -255,3 +255,12 @@ still requires verification.
 
 Earlier model references and pricing observations above
 describe the previous implementation.
+
+### Live application service verification — 2026-12-17
+
+- Gemini client: successful response in 1495 ms.
+- Original 5000 ms timeout triggered the expected fallback.
+- Service with a 15000 ms timeout returned fallback: false in 5389 ms.
+- Default timeout increased to 15000 ms.
+- All 10 event description service tests passed.
+- Browser-based organizer demonstration remains to be verified.
