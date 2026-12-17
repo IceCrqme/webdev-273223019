@@ -264,3 +264,13 @@ describe the previous implementation.
 - Default timeout increased to 15000 ms.
 - All 10 event description service tests passed.
 - Browser-based organizer demonstration remains to be verified.
+
+### Live Google OAuth verification — 2026-12-17
+
+- Google OAuth Web Application client configured.
+- Real Google sign-in successfully completed.
+- Tested through VS Code Codespaces port forwarding.
+- Redirect URI: http://localhost:3000/api/auth/google/callback
+- Authenticated Google user displayed in the application.
+- Public Northflank OAuth remains unconfigured because
+  its redirect domain was rejected by Google.
