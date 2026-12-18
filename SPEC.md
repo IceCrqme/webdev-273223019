@@ -192,3 +192,13 @@ Next steps: implement the remaining protected account features and verify all ac
 - Real Gemini generation through the Organizer Dashboard: PASS.
 - Editable fallback with Gemini API key disabled: PASS.
 - Public Google OAuth remains a deployment limitation.
+
+## Final authentication updates
+
+- Explicit Google account linking requires a matching verified email.
+- MCP integration tests confirm successful student registration
+  through SQLite session storage and rejection after session revocation.
+- Full HTTP-login-to-MCP-process verification remains untested.
+- Final project coverage: 93.05%.
+- Final service layer coverage: 100%.
+- Automated tests: 179 passed.

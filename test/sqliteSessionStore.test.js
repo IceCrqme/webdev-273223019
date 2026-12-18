@@ -172,4 +172,62 @@ describe('SQLite-backed production session store', () => {
       await eventService.getEventDetails(events[0].id)
     );
   });
+
+  it('AC-11: registers a test student through MCP and rejects a revoked session', async () => {
+    const { createSessionIdentity } =
+      require('../mcp-server/sessionIdentity');
+    const { createProjectTools } =
+      require('../mcp-server/projectTools');
+    const authService = require('../src/services/authService');
+    const eventService = require('../src/services/eventService');
+
+    const user = await authService.register(
+      'mcp-integration@example.com',
+      'syntheticTestPassword123'
+    );
+
+    const token = require('node:crypto').randomUUID();
+
+    await storeCall(store, 'set', token, {
+      userId: user.id,
+      cookie: {
+        expires: new Date(Date.now() + 60000),
+        originalMaxAge: 60000
+      }
+    });
+
+    const resolveUser = createSessionIdentity({
+      store, authService, sessionToken: token
+    });
+
+    const tools = createProjectTools({
+      eventService, resolveUser
+    });
+
+    const events = await eventService.getUpcomingEvents();
+
+    const result = await tools.call('register_for_event', {
+      event_id: events[0].id
+    });
+
+    assert.notStrictEqual(result.isError, true);
+
+    const registrations =
+      await eventService.getUserRegistrations(user.id);
+
+    assert.strictEqual(registrations.length, 1);
+
+    await storeCall(store, 'destroy', token);
+
+    const denied = await tools.call('register_for_event', {
+      event_id: events[1].id
+    });
+
+    assert.strictEqual(denied.isError, true);
+
+    assert.strictEqual(
+      (await eventService.getUserRegistrations(user.id)).length,
+      1
+    );
+  });
 });

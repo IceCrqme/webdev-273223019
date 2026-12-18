@@ -140,11 +140,12 @@ router.get('/google/callback', async (req, res) => {
       return redirectGoogleStatus(res, 'link_requires_login');
     }
     try {
-      await authService.linkGoogleAccount(flow.userId, identity.subject);
+      await authService.linkGoogleAccount(flow.userId, identity.subject, identity.email, identity.emailVerified);
       return redirectGoogleStatus(res, 'linked');
     } catch (error) {
       if (
-        error.message === 'GOOGLE_ACCOUNT_LINKED'
+        error.message === 'GOOGLE_EMAIL_MISMATCH'
+        || error.message === 'GOOGLE_ACCOUNT_LINKED'
         || error.message === 'GOOGLE_ACCOUNT_ALREADY_LINKED'
       ) {
         return redirectGoogleStatus(res, 'link_conflict');

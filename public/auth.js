@@ -21,7 +21,7 @@
       denied: ['Google sign-in was cancelled.', 'error'],
       invalid_state: ['Google sign-in could not be verified. Please try again.', 'error'],
       conflict: ['That Google email belongs to an existing account. Sign in with email and password before linking Google.', 'error'],
-      link_conflict: ['That Google account is already linked to another account, or this account has a different Google identity.', 'error'],
+      link_conflict: ['Google account linking failed. Use a matching verified email and an account that is not already linked.', 'error'],
       link_requires_login: ['Sign in with email and password before linking a Google account.', 'error'],
       linked: ['Google account linked securely to your signed-in account.', 'success'],
       failed: ['Google sign-in could not be completed. Please try again.', 'error'],

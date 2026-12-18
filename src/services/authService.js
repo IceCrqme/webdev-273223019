@@ -151,7 +151,7 @@ function findOrCreateGoogleUser({ subject, email, emailVerified }) {
   return findOrCreate.immediate();
 }
 
-function linkGoogleAccount(userId, subject) {
+function linkGoogleAccount(userId, subject, email, emailVerified) {
   if (!Number.isSafeInteger(userId) || userId <= 0 || typeof subject !== 'string' || !subject) {
     throw new Error('INVALID_GOOGLE_IDENTITY');
   }
@@ -160,6 +160,11 @@ function linkGoogleAccount(userId, subject) {
     const user = db.prepare('SELECT id, email, role, google_id FROM users WHERE id = ?')
       .get(userId);
     if (!user) throw new Error('User not found');
+
+    if (emailVerified !== true || typeof email !== 'string'
+      || email.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
+      throw new Error('GOOGLE_EMAIL_MISMATCH');
+    }
 
     const subjectOwner = db.prepare('SELECT id FROM users WHERE google_id = ?').get(subject);
     if (subjectOwner && subjectOwner.id !== userId) {

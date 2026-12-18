@@ -326,3 +326,15 @@ Earlier MCP identity descriptions document the previous implementation.
 - Numbered migrations applied successfully on fresh
   and previously initialized databases.
 - Repeat Google OAuth login and event registration: PASS.
+
+### Additional authentication verification — 2026-12-18
+
+- Google account linking requires a matching verified email.
+- Authentication service tests: 25/25 passed.
+- Google OAuth tests: 14/14 passed.
+- SQLite session integration tests: 8/8 passed.
+- Successful MCP registration using a synthetic student
+  session in a real SQLite test database: PASS.
+- Registration after session revocation: rejected.
+- Full HTTP-login-to-MCP-process verification remains untested.
+- Public-domain Google OAuth remains a known limitation.

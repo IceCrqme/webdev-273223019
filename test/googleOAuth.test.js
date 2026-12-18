@@ -333,7 +333,7 @@ describe('AC-3, AC-15: Google OpenID Connect', () => {
 
   it('AC-3: links a verified Google subject to the explicitly authenticated account', async () => {
     claimsOverride = {
-      email: 'a-different-verified-address@example.com',
+      email: 'link-target@example.com',
     };
     const localAgent = request.agent(app);
     const registration = await localAgent.post('/api/auth/register').send({
@@ -353,7 +353,7 @@ describe('AC-3, AC-15: Google OpenID Connect', () => {
   });
 
   it('AC-3: rejects linking a second, different Google identity to the same account', async () => {
-    claimsOverride = { sub: 'google-subject-2' };
+    claimsOverride = { sub: 'google-subject-2', email: 'link-another-google@example.com' };
     const localAgent = request.agent(app);
     const registration = await localAgent.post('/api/auth/register').send({
       email: 'link-another-google@example.com',

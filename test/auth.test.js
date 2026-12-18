@@ -224,7 +224,7 @@ describe('AC-14: Authentication Tests', () => {
   });
 
   it('does not link a Google identity to a missing local account', () => {
-    assert.throws(() => authService.linkGoogleAccount(999999, 'unowned-subject'), {
+    assert.throws(() => authService.linkGoogleAccount(999999, 'unowned-subject', 'missing@example.com', true), {
       message: 'User not found',
     });
   });
@@ -247,7 +247,7 @@ describe('AC-14: Authentication Tests', () => {
 
     assert.throws(() => authService.linkGoogleAccount(
       Number(localUser.lastInsertRowid),
-      'google-conflict-subject'
+      'google-conflict-subject', 'google-conflict-local@example.com', true
     ), { message: 'GOOGLE_ACCOUNT_LINKED' });
 
     assert.strictEqual(
@@ -257,7 +257,7 @@ describe('AC-14: Authentication Tests', () => {
     );
     assert.strictEqual(
       db.prepare('SELECT google_id FROM users WHERE id = ?').get(linkedUser.id).google_id,
-      'google-conflict-subject'
+      'google-conflict-subject', 'google-conflict-local@example.com', true
     );
   });
 
@@ -345,7 +345,7 @@ describe('AC-14: Authentication Tests', () => {
     }], () => {
       assert.throws(() => authService.linkGoogleAccount(
         Number(localUser.lastInsertRowid),
-        'auth-service-link-conflict-subject'
+        'auth-service-link-conflict-subject', 'link-update-conflict@example.com', true
       ), { message: 'GOOGLE_ACCOUNT_LINKED' });
     });
 
@@ -370,7 +370,7 @@ describe('AC-14: Authentication Tests', () => {
     }], () => {
       assert.throws(() => authService.linkGoogleAccount(
         Number(localUser.lastInsertRowid),
-        'auth-service-link-busy-subject'
+        'auth-service-link-busy-subject', 'link-update-busy@example.com', true
       ), (error) => error === databaseBusy);
     });
 
@@ -408,4 +408,32 @@ describe('AC-14: Authentication Tests', () => {
     }
   });
 
+
+  it('AC-3: rejects Google linking with a different email', async () => {
+    const user = await authService.register(
+      'matching-required@example.com',
+      'securePassword123'
+    );
+
+    assert.throws(() => authService.linkGoogleAccount(
+      user.id,
+      'test-mismatched-subject',
+      'different@example.com',
+      true
+    ), { message: 'GOOGLE_EMAIL_MISMATCH' });
+  });
+
+  it('AC-3: rejects Google linking with an unverified email', async () => {
+    const user = await authService.register(
+      'verified-required@example.com',
+      'securePassword123'
+    );
+
+    assert.throws(() => authService.linkGoogleAccount(
+      user.id,
+      'test-unverified-subject',
+      'verified-required@example.com',
+      false
+    ), { message: 'GOOGLE_EMAIL_MISMATCH' });
+  });
 });
